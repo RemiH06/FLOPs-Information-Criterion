@@ -1,0 +1,216 @@
+"""
+Objective functions for neural architecture optimization.
+"""
+from abc import ABC, abstractmethod
+from typing import Any
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader, TensorDataset
+import numpy as np
+
+
+class Objective(ABC):
+    """Base class for optimization objectives."""
+    
+    def __init__(self, weight: float = 1.0, minimize: bool = True):
+        self.weight = weight
+        self.minimize = minimize
+    
+    @abstractmethod
+    def evaluate(self, architecture: Any) -> float:
+        """Evaluate the objective for a given architecture."""
+        pass
+
+
+class FLOPsObjective(Objective):
+    """Minimize FLOPs."""
+    
+    def __init__(self, target: float = None, weight: float = 1.0):
+        super().__init__(weight=weight, minimize=True)
+        self.target = target  # Optional target FLOPs
+    
+    def evaluate(self, architecture: Any) -> float:
+        """Return FLOPs (normalized if target is set)."""
+        flops = architecture.flops
+        if self.target:
+            return abs(flops - self.target) / self.target
+        return flops
+
+
+class ParamsObjective(Objective):
+    """Minimize number of parameters."""
+    
+    def __init__(self, weight: float = 1.0):
+        super().__init__(weight=weight, minimize=True)
+    
+    def evaluate(self, architecture: Any) -> float:
+        """Return number of parameters."""
+        return architecture.params
+
+
+class AccuracyObjective(Objective):
+    """Maximize validation accuracy and compute log-likelihood."""
+    
+    def __init__(
+        self,
+        X_train: np.ndarray,
+        y_train: np.ndarray,
+        X_val: np.ndarray = None,
+        y_val: np.ndarray = None,
+        weight: float = 1.0,
+        epochs: int = 5,
+        batch_size: int = 64,
+        lr: float = 0.001
+    ):
+        super().__init__(weight=weight, minimize=False)
+        self.X_train = torch.FloatTensor(X_train)
+        self.y_train = torch.LongTensor(y_train)
+        
+        # If no validation set, use 20% of training
+        if X_val is None:
+            n_val = int(0.2 * len(X_train))
+            self.X_val = self.X_train[-n_val:]
+            self.y_val = self.y_train[-n_val:]
+            self.X_train = self.X_train[:-n_val]
+            self.y_train = self.y_train[:-n_val]
+        else:
+            self.X_val = torch.FloatTensor(X_val)
+            self.y_val = torch.LongTensor(y_val)
+        
+        self.epochs = epochs
+        self.batch_size = batch_size
+        self.lr = lr
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.n_samples = len(self.X_train)
+    
+    def evaluate(self, architecture: Any) -> float:
+        """Train model and return validation accuracy + compute log-likelihood."""
+        model = architecture.model.to(self.device)
+        
+        # Create data loaders
+        train_dataset = TensorDataset(self.X_train, self.y_train)
+        train_loader = DataLoader(train_dataset, batch_size=self.batch_size, shuffle=True)
+        
+        # Training
+        criterion = nn.CrossEntropyLoss()
+        optimizer = optim.Adam(model.parameters(), lr=self.lr)
+        
+        model.train()
+        for epoch in range(self.epochs):
+            for batch_X, batch_y in train_loader:
+                batch_X, batch_y = batch_X.to(self.device), batch_y.to(self.device)
+                
+                optimizer.zero_grad()
+                outputs = model(batch_X)
+                loss = criterion(outputs, batch_y)
+                loss.backward()
+                optimizer.step()
+        
+        # Validation accuracy
+        model.eval()
+        with torch.no_grad():
+            val_X = self.X_val.to(self.device)
+            val_y = self.y_val.to(self.device)
+            outputs = model(val_X)
+            _, predicted = torch.max(outputs, 1)
+            accuracy = (predicted == val_y).float().mean().item()
+        
+        # Compute log-likelihood on validation set
+        with torch.no_grad():
+            log_probs = torch.log_softmax(outputs, dim=1)
+            log_likelihood = log_probs[range(len(val_y)), val_y].sum().item()
+        
+        architecture.accuracy = accuracy
+        architecture.log_likelihood = log_likelihood
+        
+        return accuracy
+
+
+class InformationCriterion(Objective):
+    """
+    Compute AIC, BIC, and FIC for model comparison.
+    """
+    
+    def __init__(
+        self,
+        criterion_type: str = 'fic',  # 'aic', 'bic', or 'fic'
+        alpha: float = 5.0,            # FIC: weight for FLOPs penalty
+        beta: float = 0.5,             # FIC: weight for params penalty
+        lambda_balance: float = 0.3,   # FIC: balance log vs linear FLOPs
+        weight: float = 1.0
+    ):
+        super().__init__(weight=weight, minimize=True)
+        self.criterion_type = criterion_type.lower()
+        self.alpha = alpha
+        self.beta = beta
+        self.lambda_balance = lambda_balance
+    
+    def evaluate(self, architecture: Any) -> float:
+        """Compute the specified information criterion."""
+        if architecture.log_likelihood is None:
+            raise ValueError("Architecture must have log_likelihood computed first")
+        
+        # -2 * log-likelihood term
+        log_likelihood_term = -2 * architecture.log_likelihood
+        k = architecture.params  # number of parameters
+        n = getattr(architecture, 'n_samples', 1000)  # sample size
+        
+        if self.criterion_type == 'aic':
+            # AIC = -2*log(L) + 2*k
+            criterion = log_likelihood_term + 2 * k
+        
+        elif self.criterion_type == 'bic':
+            # BIC = -2*log(L) + k*log(n)
+            criterion = log_likelihood_term + k * np.log(n)
+        
+        elif self.criterion_type == 'fic':
+            # FIC = -2*log(L) + α[λ*log(FLOPs) + (1-λ)*FLOPs/10^6] + β*k
+            flops = architecture.flops
+            
+            # FLOPs penalty with mixed log/linear scaling
+            flops_penalty = self.alpha * (
+                self.lambda_balance * np.log(flops + 1) + 
+                (1 - self.lambda_balance) * (flops / 1e6)
+            )
+            
+            # Parameters penalty
+            params_penalty = self.beta * k
+            
+            criterion = log_likelihood_term + flops_penalty + params_penalty
+            
+            # Store components for analysis
+            architecture.fic_components = {
+                'log_likelihood_term': log_likelihood_term,
+                'flops_penalty': flops_penalty,
+                'params_penalty': params_penalty,
+                'alpha': self.alpha,
+                'beta': self.beta,
+                'lambda': self.lambda_balance
+            }
+        
+        else:
+            raise ValueError(f"Unknown criterion type: {self.criterion_type}")
+        
+        # Store the criterion value
+        setattr(architecture, self.criterion_type, criterion)
+        
+        return criterion
+
+
+class FICObjective(InformationCriterion):
+    """FIC objective (convenience wrapper)."""
+    def __init__(self, alpha: float = 5.0, beta: float = 0.5, lambda_balance: float = 0.3, weight: float = 1.0):
+        super().__init__('fic', alpha, beta, lambda_balance, weight)
+
+
+class AICObjective(InformationCriterion):
+    """AIC objective (convenience wrapper)."""
+    def __init__(self, weight: float = 1.0):
+        super().__init__('aic', weight=weight)
+
+
+class BICObjective(InformationCriterion):
+    """BIC objective (convenience wrapper)."""
+    def __init__(self, weight: float = 1.0):
+        super().__init__('bic', weight=weight)

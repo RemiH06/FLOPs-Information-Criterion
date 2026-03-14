@@ -11,7 +11,7 @@
 ```
 
 ![Maintained](https://img.shields.io/badge/Maintained%3F-yes-green.svg?style=for-the-badge)
-![MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)
+![MIT](https://img.shields.io/badge/License-GNU-blue.svg?style=for-the-badge)
 
 ### General Description
 I don't really trust AIC or BIC for some of my models. I understand there are many other criterions out there but I rather create my own for a new kind of comparison that I conceived. It makes a count of FLOPS and uses them in a balance between likelihood, amount of params in the model and FLOPs, each of them can be prioritized with hiperparameters for the formula and with the results of the FIC, models can be chosen over others having in count computing cost.
