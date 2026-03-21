@@ -61,11 +61,17 @@ class AccuracyObjective(Objective):
         weight: float = 1.0,
         epochs: int = 5,
         batch_size: int = 64,
-        lr: float = 0.001
+        lr: float = 0.001,
+        task: str = 'classification'  # 'classification' or 'regression'
     ):
         super().__init__(weight=weight, minimize=False)
+        self.task = task
         self.X_train = torch.FloatTensor(X_train)
-        self.y_train = torch.LongTensor(y_train)
+        
+        if task == 'classification':
+            self.y_train = torch.LongTensor(y_train)
+        else:  # regression
+            self.y_train = torch.FloatTensor(y_train).unsqueeze(1) if y_train.ndim == 1 else torch.FloatTensor(y_train)
         
         # If no validation set, use 20% of training
         if X_val is None:
@@ -76,7 +82,10 @@ class AccuracyObjective(Objective):
             self.y_train = self.y_train[:-n_val]
         else:
             self.X_val = torch.FloatTensor(X_val)
-            self.y_val = torch.LongTensor(y_val)
+            if task == 'classification':
+                self.y_val = torch.LongTensor(y_val)
+            else:  # regression
+                self.y_val = torch.FloatTensor(y_val).unsqueeze(1) if y_val.ndim == 1 else torch.FloatTensor(y_val)
         
         self.epochs = epochs
         self.batch_size = batch_size
@@ -93,7 +102,11 @@ class AccuracyObjective(Objective):
         train_loader = DataLoader(train_dataset, batch_size=self.batch_size, shuffle=True)
         
         # Training
-        criterion = nn.CrossEntropyLoss()
+        if self.task == 'classification':
+            criterion = nn.CrossEntropyLoss()
+        else:  # regression
+            criterion = nn.MSELoss()
+        
         optimizer = optim.Adam(model.parameters(), lr=self.lr)
         
         model.train()
@@ -107,19 +120,37 @@ class AccuracyObjective(Objective):
                 loss.backward()
                 optimizer.step()
         
-        # Validation accuracy
+        # Validation
         model.eval()
         with torch.no_grad():
             val_X = self.X_val.to(self.device)
             val_y = self.y_val.to(self.device)
             outputs = model(val_X)
-            _, predicted = torch.max(outputs, 1)
-            accuracy = (predicted == val_y).float().mean().item()
-        
-        # Compute log-likelihood on validation set
-        with torch.no_grad():
-            log_probs = torch.log_softmax(outputs, dim=1)
-            log_likelihood = log_probs[range(len(val_y)), val_y].sum().item()
+            
+            if self.task == 'classification':
+                _, predicted = torch.max(outputs, 1)
+                accuracy = (predicted == val_y).float().mean().item()
+                
+                # Log-likelihood for classification
+                log_probs = torch.log_softmax(outputs, dim=1)
+                log_likelihood = log_probs[range(len(val_y)), val_y].sum().item()
+            
+            else:  # regression
+                # R² score for regression
+                ss_res = ((val_y - outputs) ** 2).sum().item()
+                ss_tot = ((val_y - val_y.mean()) ** 2).sum().item()
+                
+                if ss_tot > 1e-8:
+                    accuracy = 1 - (ss_res / ss_tot)
+                else:
+                    accuracy = 0.0
+                
+                # Log-likelihood for regression (assuming Gaussian)
+                # log L = -n/2 * log(2π) - n/2 * log(σ²) - 1/(2σ²) * Σ(y - ŷ)²
+                mse = ((val_y - outputs) ** 2).mean().item()
+                var = max(mse, 1e-8)  # Prevent log(0)
+                n = len(val_y)
+                log_likelihood = -0.5 * n * np.log(2 * np.pi) - 0.5 * n * np.log(var) - ss_res / (2 * var)
         
         architecture.accuracy = accuracy
         architecture.log_likelihood = log_likelihood

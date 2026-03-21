@@ -44,7 +44,7 @@ class Architecture:
         
         Args:
             input_size: Input feature dimension
-            output_size: Number of output classes
+            output_size: Number of output classes (or 1 for regression)
             
         Returns:
             PyTorch nn.Module
@@ -69,7 +69,7 @@ class Architecture:
             
             prev_size = neurons
         
-        # Output layer
+        # Output layer (no activation for regression, softmax handled in loss for classification)
         layers.append(nn.Linear(prev_size, output_size))
         
         self.model = nn.Sequential(*layers)
