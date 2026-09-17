@@ -1,5 +1,6 @@
 build
 __pycache__
+.pytest_cache
 steps.md
 .vscode
 data
