@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 """
-Ejemplo básico de uso del Universal FLOP Counter
+Ejemplo básico de uso del contador de FLOPs de JIC.
 Este ejemplo demuestra cómo usar la librería con diferentes frameworks de ML.
 """
 
-import sys
 import os
 
 # Fix para OpenMP warning en Windows
 os.environ['KMP_DUPLICATE_LIB_OK'] = 'TRUE'
 
-# Añadir el directorio padre para importar nuestra librería
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
 import numpy as np
-import flop_counter
+from jic import flop_counter
 
 def test_numpy_operations():
     """Test básico con operaciones de NumPy"""
@@ -313,16 +309,9 @@ def demonstrate_efficiency_analysis():
         print(f"{size:<10} {flops:<15,} {time_ms:<12.3f} {gflops_per_sec:<12.2f}")
 
 if __name__ == "__main__":
-    print("Universal FLOP Counter - Basic Usage Example")
+    print("JIC Flop Counter - Basic Usage Example")
     print("=" * 60)
-    
-    # Mostrar información del backend
-    print("\nBackend Information:")
-    backend_info = flop_counter.get_backend_info()
-    for key, value in backend_info.items():
-        print(f"  {key}: {value}")
-    print()
-    
+
     # Reset global counter
     flop_counter.reset_counting()
     

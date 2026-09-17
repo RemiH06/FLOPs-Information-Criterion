@@ -1,5 +1,5 @@
 """
-FIC Optimizer module for neural architecture search.
+JIC Optimizer module for neural architecture search.
 """
 from .search_space import SearchSpace
 from .architecture import Architecture
@@ -9,7 +9,7 @@ from .objectives import (
     ParamsObjective,
     AccuracyObjective,
     InformationCriterion,
-    FICObjective,
+    JICObjective,
     AICObjective,
     BICObjective
 )
@@ -27,7 +27,7 @@ __all__ = [
     'ParamsObjective',
     'AccuracyObjective',
     'InformationCriterion',
-    'FICObjective',
+    'JICObjective',
     'AICObjective',
     'BICObjective',
     'BaseOptimizer',

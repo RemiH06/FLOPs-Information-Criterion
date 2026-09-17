@@ -1,0 +1,20 @@
+[project]
+name = "jic"
+version = "0.1.0"
+description = "Joule Information Criterion: seleccion de modelos penalizando ajuste, complejidad computacional y energia real."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+optimizer = ["torch>=2.0.0"]
+energy = ["psutil>=5.9.0", "pynvml>=11.5.0"]
+dev = ["pytest>=8.0.0"]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["jic*"]

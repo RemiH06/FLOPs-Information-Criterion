@@ -1,359 +1,171 @@
 ![Build with Love](http://ForTheBadge.com/images/badges/built-with-love.svg)
 
 ```ascii
-███████╗██╗      ██████╗ ██████╗     ██╗ ██████╗
-██╔════╝██║     ██╔═══██╗██╔══██╗    ██║██╔════╝
-█████╗  ██║     ██║   ██║██████╔╝    ██║██║     
-██╔══╝  ██║     ██║   ██║██╔═══╝     ██║██║     
-██║     ███████╗╚██████╔╝██║         ██║╚██████╗
-╚═╝     ╚══════╝ ╚═════╝ ╚═╝         ╚═╝ ╚═════╝
-       by Hex (@RemiH06)          version 1.3.0
+     ██╗██╗ ██████╗
+     ██║██║██╔════╝
+     ██║██║██║
+     ██║██║██║
+     ██║██║╚██████╗
+     ╚═╝╚═╝ ╚═════╝
+   by Remi Heredia
 ```
 
 ![Maintained](https://img.shields.io/badge/Maintained%3F-yes-green.svg?style=for-the-badge)
-![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg?style=for-the-badge)
+![License](https://img.shields.io/badge/License-AGPL%20v3-blue.svg?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-3.10+-blue.svg?style=for-the-badge)
 
 ---
 
-## What is FIC?
+## Qué es JIC
 
-**FIC (FLOPs Information Criterion)** is a novel model selection criterion that extends traditional information criteria (AIC, BIC) by incorporating **computational efficiency** into the decision process.
+**JIC (Joule Information Criterion)** es un criterio de selección de modelos, en la
+tradición de AIC y BIC, que penaliza no solo el desajuste estadístico sino el costo
+energético real (en Joules) de entrenar/ejecutar el modelo.
 
-### The Problem
+```
+JIC = deviance + log(FLOPs) + mu * Energia_Joules + params_penalty(k)
+```
 
-Traditional criteria like AIC and BIC only consider:
-- ✅ Model fit (likelihood)
-- ✅ Number of parameters (overfitting prevention)
-- ❌ **Computational cost** (FLOPs, inference time, energy consumption)
+- `deviance` (-2·log L): ajuste estadístico, en nats.
+- `log(FLOPs)`: complejidad computacional en el sentido de la complejidad Kt de
+  Levin y el speed prior de Schmidhuber. Sin coeficiente libre.
+- `mu * Energia_Joules`: precio sombra de un presupuesto energético, derivado vía
+  dualidad Lagrangiana (`estimate_shadow_price`) a partir de modelos ya evaluados,
+  no elegido a mano.
+- `params_penalty(k)`: AIC-style (`2k`) o BIC-style (`log(n)·k`).
 
-In modern ML, two models with equal accuracy and parameters can have drastically different computational costs. **FIC solves this.**
+FLOPs y energía son entradas separadas a propósito: dos modelos pueden tener el mismo
+conteo de FLOPs y distinta energía real (el caso de FlashAttention, motivación
+empírica central de este proyecto). Un criterio basado solo en FLOPs no puede
+capturar esa distinción; JIC sí, porque el término de energía es independiente del
+de complejidad.
 
-### The Solution
+Este proyecto es un trabajo de tesis en curso. El detalle teórico completo (historia,
+auditoría, anclas, siguientes pasos) vive en [CLAUDE.md](CLAUDE.md).
 
-$$
-\boxed{
-\text{FIC} = -2\log \mathcal{L}(\hat{\theta}|\mathcal{D}) + \alpha \left[\lambda \log(\Phi(f)) + (1-\lambda)\frac{\Phi(f)}{10^6}\right] + \beta \cdot k
-}
-$$
+### JIC no es FIC con otro nombre
 
-**Where:**
-- $-2\log \mathcal{L}$: Log-likelihood (model fit)
-- $\Phi(f)$: FLOPs count
-- $\alpha$: Weight for FLOPs penalty (default: 5.0)
-- $\beta$: Weight for parameter penalty (default: 0.5)
-- $\lambda$: Balance between log/linear FLOPs scaling (default: 0.3)
-- $k$: Number of parameters
-
-**Key insight:** Lower FIC = Better balance between accuracy, model size, and computational efficiency.
-
----
-
-## Features
-
-### 📊 Model Comparison
-- Compare models not just by accuracy, but by **computational cost**
-- Get FIC, AIC, and BIC simultaneously
-- Works with PyTorch, TensorFlow, and NumPy models
-
-### 🧬 Neural Architecture Search (NAS)
-Automatically find optimal architectures using:
-- **Pareto Optimization** (multi-objective trade-offs)
-- **Bayesian Optimization** (Gaussian Process-based)
-- **Gradient-based Optimization** (continuous relaxation)
-- **Genetic Algorithms** (evolutionary search)
-
-### ⚡ Computational Efficiency First
-- **FLOPs counting** for all major operations
-- **Energy-aware** model selection
-- **Production-ready** optimization for deployment
+El proyecto arrancó como FIC (FLOPs Information Criterion), penalizando solo FLOPs
+con una constante de normalización elegida a mano. Una auditoría teórica encontró
+tres problemas: colisión de nombre con el Focused Information Criterion ya existente
+en la literatura, falta de invariancia de escala (esa constante rompía el ranking
+entre modelos al cambiar de unidad), y el penalty de parámetros dominando la fórmula.
+FIC se recupera como caso límite de JIC (`fic_as_special_case`): asumir energía
+proporcional a FLOPs con una tasa fija arbitraria. Ver CLAUDE.md sección 1 para el
+detalle completo, incluyendo por qué también se descartaron los nombres RIC y EIC.
 
 ---
 
-## 📦 Installation
+## Instalación
 
-### From Source (Current)
 ```bash
-git clone https://github.com/RemiH06/flops-information-criterion.git
-cd flops-information-criterion
-pip install -r requirements.txt
+git clone https://github.com/RemiH06/FLOPs-Information-Criterion.git
+cd FLOPs-Information-Criterion
+pip install -e .
 ```
 
-### Requirements
-```
-torch >= 2.0.0
-torchvision >= 0.15.0
-numpy >= 1.24.0
-plotly >= 5.14.0
-scikit-optimize >= 0.9.0  # Optional: for Bayesian optimization
-```
+No hace falta publicar a PyPI para esto, la instalación editable ya da import limpio
+(`import jic`) sin hacks de `sys.path`. Extras opcionales:
 
-```diff
-- pip package coming soon
-+ For now, clone and import from source
+```bash
+pip install -e ".[optimizer]"  # torch, para jic.optimizer (NAS)
+pip install -e ".[energy]"     # psutil + pynvml, para jic.hardware
+pip install -e ".[dev]"        # pytest
 ```
 
 ---
 
-## 🎓 Quick Start
-
-### 1. Basic FIC Calculation
+## Uso básico
 
 ```python
-from fic.flop_counter import FlopInformationCriterion
+from jic import ModelObservation, estimate_shadow_price, evaluate, compare
 
-# Initialize FIC calculator
-fic_calc = FlopInformationCriterion(
-    alpha=5.0,      # FLOPs penalty weight
-    beta=0.5,       # Parameters penalty weight
-    lambda_balance=0.3  # Log/linear balance
-)
-
-# Evaluate your model
-results = fic_calc.evaluate_model(
-    model=your_model,
-    X=X_test,
-    y_true=y_test,
-    task='classification',  # or 'regression'
-    framework='torch'       # or 'numpy', 'tensorflow'
-)
-
-print(f"FIC: {results['fic']:.2f}")
-print(f"AIC: {results['aic']:.2f}")
-print(f"BIC: {results['bic']:.2f}")
-print(f"FLOPs: {results['flops']:,}")
-```
-
-### 2. Neural Architecture Search
-
-```python
-from fic.optimizer import (
-    SearchSpace, ParetoOptimizer,
-    AccuracyObjective, FICObjective
-)
-
-# Define search space
-search_space = SearchSpace(
-    num_layers=(2, 5),
-    neurons_per_layer=(32, 256),
-    activation=['relu', 'gelu', 'tanh'],
-    dropout=(0.0, 0.3)
-)
-
-# Define objectives
-objectives = [
-    AccuracyObjective(X_train, y_train, epochs=10),
-    FICObjective(alpha=5.0, beta=0.5, lambda_balance=0.3)
+observaciones = [
+    ModelObservation(name="chico",   deviance=120.0, flops=1e5, energy_joules=0.8, n_params=500,  n_samples=1000),
+    ModelObservation(name="mediano", deviance=95.0,  flops=3e5, energy_joules=2.1, n_params=1200, n_samples=1000),
+    ModelObservation(name="grande",  deviance=80.0,  flops=9e5, energy_joules=6.5, n_params=3000, n_samples=1000),
 ]
 
-# Optimize
-optimizer = ParetoOptimizer(
-    search_space=search_space,
-    objectives=objectives,
-    input_size=784,
-    output_size=10,
-    n_trials=50
-)
+# mu (precio sombra, nats/Joule) se deriva de los datos, no se adivina
+estimado = estimate_shadow_price(observaciones, budget_joules=3.0)
+print(f"mu = {estimado.mu:.3f} (bootstrap={estimado.is_bootstrap})")
 
-results = optimizer.optimize()
-best_arch = results.get_best('fic')
-print(f"Best architecture: {best_arch}")
+resultados = compare(observaciones, mu=estimado.mu)
+for r in resultados:
+    print(f"{r.name}: JIC={r.jic:.2f}")
 ```
 
-### 3. Compare Multiple Models
+### Presupuesto de energía a partir del hardware real
 
 ```python
-models = {
-    'Small': small_model,
-    'Medium': medium_model,
-    'Large': large_model
-}
+from jic import detect_hardware, estimate_energy_budget
 
-for name, model in models.items():
-    result = fic_calc.evaluate_model(model, X_test, y_test)
-    print(f"{name}: FIC={result['fic']:.2f}, "
-          f"Accuracy={result['accuracy']:.4f}, "
-          f"FLOPs={result['flops']:,}")
-
-# Output:
-# Small:  FIC=850.23, Accuracy=0.9245, FLOPs=125,432
-# Medium: FIC=920.45, Accuracy=0.9512, FLOPs=345,123  
-# Large:  FIC=1150.67, Accuracy=0.9634, FLOPs=1,234,567
+hw = detect_hardware(cpu_tdp_watts=15.0)  # TDP de la hoja de datos del chip, no se adivina
+presupuesto = estimate_energy_budget(hw, duration_seconds=60.0)
 ```
 
----
+`cpu_tdp_watts` no se detecta automáticamente: no existe una API estándar
+multiplataforma para leerlo (Windows no tiene RAPL nativo). El GPU sí se detecta
+real vía NVML (`pynvml`) cuando hay una GPU NVIDIA disponible.
 
-## 📚 Examples & Notebooks
-
-### Available Examples
-
-| File | Description | Use Case |
-|------|-------------|----------|
-| `examples/fic_usage.ipynb` | Comprehensive FIC tutorial | Learn the basics |
-| `examples/optimize_mnist.py` | NAS on MNIST classification | Compare 4 optimization methods |
-| `examples/optimize_timeseries.py` | Time series forecasting | Compact, production-ready demo |
-| `concept.ipynb` | Mathematical derivation | Understand the theory |
-
-### Highlighted Demos
-
-#### 🔥 MNIST Architecture Search
-Compare **4 optimization strategies** on MNIST:
-```bash
-python examples/optimize_mnist.py
-```
-- Evaluates 50+ architectures
-- Shows AIC, BIC, FIC trade-offs
-- Identifies Pareto-optimal models
-
-#### ⏱️ Time Series Optimization
-Optimize for energy consumption forecasting:
-```bash
-python examples/optimize_timeseries.py
-```
-- Configurable FIC weights (α, β, λ)
-- Interactive Plotly visualizations
-- Demonstrates R² vs FIC trade-off
-
----
-
-## 🧪 Experimental Results
-
-### MNIST Classification (60k samples)
-
-| Model | Accuracy | Params | FLOPs | AIC | BIC | **FIC** |
-|-------|----------|--------|-------|-----|-----|---------|
-| Wide-Shallow | 94.2% | 2,303 | 125k | 850 | 865 | **908** ⭐ |
-| Balanced | 95.1% | 2,353 | 234k | 835 | 851 | 935 |
-| Deep-Narrow | 96.3% | 2,523 | 345k | 820 | 838 | 952 |
-
-**Insight:** FIC selects Wide-Shallow (best efficiency), while AIC/BIC prefer Deep-Narrow (best fit).
-
-### Time Series Forecasting
-
-| Architecture | R² Score | FLOPs | FIC | Best For |
-|--------------|----------|-------|-----|----------|
-| 3L-[64,32,16] | 0.82 | 31k | **908** ⭐ | Edge deployment |
-| 4L-[128,64,32,16] | 0.85 | 85k | 1,150 | Cloud inference |
-| 5L-[256,128,64,32,16] | 0.87 | 234k | 1,520 | Research |
-
----
-
-## 🎛️ Customization
-
-### FIC Weight Configuration
+### Contador de FLOPs
 
 ```python
-# Prioritize computational efficiency (minimize FLOPs)
-FICObjective(alpha=10.0, beta=0.5, lambda_balance=0.3)
-# Best for: Edge devices, real-time inference, energy constraints
+from jic import count_flops, count_model_flops
 
-# Prioritize model size (minimize parameters)  
-FICObjective(alpha=5.0, beta=2.0, lambda_balance=0.5)
-# Best for: Memory-constrained devices, model compression
-
-# Prioritize accuracy (tolerate complexity)
-FICObjective(alpha=2.0, beta=0.2, lambda_balance=0.3)
-# Best for: Research, cloud deployment, accuracy-critical apps
-
-# Balanced (default - recommended starting point)
-FICObjective(alpha=5.0, beta=0.5, lambda_balance=0.3)
-# Best for: General use, production deployment
+with count_flops() as counter:
+    resultado = modelo(datos)
+print(counter.get_total_flops())
 ```
 
-### Display Options
+Soporta NumPy, PyTorch y TensorFlow vía intercepción de funciones. Limitación
+conocida: no intercepta ufuncs de NumPy (`np.add`, `np.multiply`, etc, ver
+`jic/flop_counter.py`) ni estimadores de scikit-learn (no son operaciones
+tensoriales, necesitan fórmulas propias por tipo de estimador). Este backend es
+interino: el plan es migrar a perfiladores nativos por framework (`torch.utils.
+flop_counter`, `fvcore`/`calflops`, `jax` cost_analysis) en vez de mantener el
+interceptor manual — ver CLAUDE.md sección 6.
+
+### Búsqueda de arquitectura (NAS)
 
 ```python
-CONFIG = {
-    'show_accuracy': True,
-    'show_params': True,
-    'show_flops': True,
-    'show_aic': True,
-    'show_bic': True,
-    'show_fic': True,
-    'criterion': 'fic'  # Selection criterion
-}
+from jic.optimizer import Architecture, JICObjective
+
+arch = Architecture({"num_layers": 2, "neurons": [64, 32], "activation": "relu", "dropout": 0.1, "batch_norm": False})
+# ... entrenar, medir flops, params, log_likelihood, energy_joules ...
+jic_obj = JICObjective(mu=1.5)  # mu obligatorio, sin default
+valor = jic_obj.evaluate(arch)
+```
+
+`JICObjective` requiere `architecture.energy_joules` ya medido: no lo adivina. La
+medición automática de energía todavía no está integrada aquí (ver CLAUDE.md
+sección 6).
+
+---
+
+## Estructura del proyecto
+
+```
+jic/
+  joule_information_criterion.py  # la formula (unica fuente de verdad)
+  hardware.py                     # deteccion de hardware y presupuesto de energia
+  flop_counter.py                 # contador de FLOPs (backend interino)
+  model_profiler.py               # perfilado de modelos completos
+  optimizer/                      # busqueda de arquitectura (NAS), requiere torch
+  examples/
+  tests/
 ```
 
 ---
 
-## 🔬 Use Cases
+## Estado y siguientes pasos
 
-### When to Use FIC
-
-- **Edge deployment**: Minimize inference cost on resource-constrained devices
-- **Energy efficiency**: Select models for sustainability goals
-- **Production optimization**: Balance accuracy vs computational budget
-- **AutoML**: Architecture search with cost awareness
-- **Model comparison**: Fair evaluation across different architectures
-
-### When to NOT Use FIC
-
-- Pure research (accuracy is paramount)
-- Unlimited computational budget
-- Models with identical FLOPs (use AIC/BIC)
+Ver [CLAUDE.md](CLAUDE.md) para el detalle completo: historia del pivote FIC→JIC,
+anclas teóricas, principios de diseño, y los siguientes pasos priorizados
+(experimento E3 de FlashAttention, soporte multi-librería, etc).
 
 ---
 
-## 🛣️ Roadmap
+## Licencia
 
-### Version 1.4.0 (Next Release)
-- [ ] TensorFlow/Keras support expansion
-- [ ] scikit-learn integration
-- [ ] Memory consumption tracking
-- [ ] Energy estimation (Wh)
-
-### Version 2.0.0 (Future)
-- [ ] PyPI package release (`pip install fic`)
-- [ ] Multi-GPU optimization support
-- [ ] Real-time FLOPs profiling
-- [ ] Web dashboard for results
-- [ ] RIC (Remi Information Criterion) extension
-
----
-
-## 📖 Citation
-
-If you use FIC in your research, please cite:
-
-```bibtex
-@software{fic2025,
-  author = {L.R. Heredia},
-  title = {FLOPs Information Criterion: Computational Efficiency in Model Selection},
-  year = {2025},
-  url = {https://github.com/RemiH06/flops-information-criterion},
-  version = {0.3.0}
-}
-```
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under GNU Affero GPL v3.0 - see [LICENSE](LICENSE) file for details.
-
----
-
-## Acknowledgments
-
-- Inspired by AIC (Akaike, 1974) and BIC (Schwarz, 1978)
-- FLOPs counting methodology adapted from modern ML profiling tools
-- Architecture search techniques from NAS literature
-
-<div align="center">
-
-**⭐ Star this repo if FIC helped you build more efficient models! ⭐**
-
-*Making AI more sustainable, one FLOP at a time.*
-
-</div>
+GNU Affero GPL v3.0, ver [LICENSE](LICENSE).

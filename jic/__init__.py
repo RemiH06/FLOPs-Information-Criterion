@@ -14,6 +14,17 @@ from .joule_information_criterion import (
     pareto_frontier,
 )
 from .hardware import HardwareProfile, detect_hardware, estimate_energy_budget
+from .flop_counter import (
+    FLOPCounterPython,
+    count_flops,
+    get_global_counter,
+    get_total_flops,
+    print_summary,
+    reset_counting,
+    start_counting,
+    stop_counting,
+)
+from .model_profiler import compare_models, count_model_flops
 
 __all__ = [
     "JICResult",
@@ -30,4 +41,14 @@ __all__ = [
     "HardwareProfile",
     "detect_hardware",
     "estimate_energy_budget",
+    "FLOPCounterPython",
+    "count_flops",
+    "get_global_counter",
+    "get_total_flops",
+    "print_summary",
+    "reset_counting",
+    "start_counting",
+    "stop_counting",
+    "compare_models",
+    "count_model_flops",
 ]

@@ -4,3 +4,4 @@ __pycache__
 steps.md
 .vscode
 data
+*.egg-info
