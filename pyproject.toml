@@ -1,16 +1,18 @@
 [project]
 name = "jic"
-version = "0.1.0"
-description = "Joule Information Criterion: seleccion de modelos penalizando ajuste, complejidad computacional y energia real."
+version = "0.2.0"
+description = "Joule Information Criterion: seleccion de modelos que pondera el riesgo predictivo contra la energia medida, con el precio de la energia sacado del dual de un LP."
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24.0",
+    "scipy>=1.9.0",
 ]
 
 [project.optional-dependencies]
-optimizer = ["torch>=2.0.0"]
-energy = ["psutil>=5.9.0", "pynvml>=11.5.0"]
-dev = ["pytest>=8.0.0"]
+energy = ["psutil>=5.9.0", "nvidia-ml-py>=12.535"]
+torch = ["torch>=2.1.0"]
+# pytest 9.2.0 truena con INTERNALERROR (NodeId._str_cache) en Python 3.10, el de Pixilate.
+dev = ["pytest>=8.0.0,<9.2"]
 
 [build-system]
 requires = ["setuptools>=68.0"]

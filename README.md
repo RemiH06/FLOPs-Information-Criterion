@@ -19,40 +19,44 @@
 ## Qué es JIC
 
 **JIC (Joule Information Criterion)** es un criterio de selección de modelos, en la
-tradición de AIC y BIC, que penaliza no solo el desajuste estadístico sino el costo
-energético real (en Joules) de entrenar/ejecutar el modelo.
+tradición de AIC y BIC, que pondera el riesgo predictivo de un modelo contra la
+energía real (en Joules) que cuesta entrenarlo y usarlo.
 
 ```
-JIC = deviance + log(FLOPs) + mu * Energia_Joules + params_penalty(k)
+JIC(m) = r̂(m) + μ·C(m)
+C(m)   = E_train + N_inf·e_inf
+μ      = dual de  min Σ wᵢ r̂ᵢ  s.a.  Σ wᵢ Cᵢ ≤ B, Σ wᵢ = 1, w ≥ 0
 ```
 
-- `deviance` (-2·log L): ajuste estadístico, en nats.
-- `log(FLOPs)`: complejidad computacional en el sentido de la complejidad Kt de
-  Levin y el speed prior de Schmidhuber. Sin coeficiente libre.
-- `mu * Energia_Joules`: precio sombra de un presupuesto energético, derivado vía
-  dualidad Lagrangiana (`estimate_shadow_price`) a partir de modelos ya evaluados,
-  no elegido a mano.
-- `params_penalty(k)`: AIC-style (`2k`) o BIC-style (`log(n)·k`).
+- `r̂`: riesgo por ejemplo fuera de muestra (deviance media, en nats por ejemplo).
+  Por ejemplo, no total, para que μ no dependa del tamaño de validación.
+- `C`: costo energético del ciclo de vida. `N_inf` son las predicciones esperadas:
+  con `N_inf = 0` el análisis es solo de entrenamiento.
+- `μ` (nats/Joule): el precio sombra de un presupuesto de energía `B`. No se elige a
+  mano: es la variable dual de la restricción de presupuesto de un LP sobre los
+  modelos ya medidos. Si el presupuesto no se agota, μ = 0 (holgura complementaria).
 
-FLOPs y energía son entradas separadas a propósito: dos modelos pueden tener el mismo
-conteo de FLOPs y distinta energía real (el caso de FlashAttention, motivación
-empírica central de este proyecto). Un criterio basado solo en FLOPs no puede
-capturar esa distinción; JIC sí, porque el término de energía es independiente del
-de complejidad.
+Consecuencias útiles: solo los modelos de la envolvente convexa inferior de
+(costo, riesgo) pueden ganar para algún μ, y elegir un solo modelo en vez de la mezcla
+óptima del LP abre una brecha de dualidad que la librería reporta.
 
-Este proyecto es un trabajo de tesis en curso. El detalle teórico completo (historia,
-auditoría, anclas, siguientes pasos) vive en [CLAUDE.md](CLAUDE.md).
+La energía se mide, no se supone: dos modelos pueden tener los mismos FLOPs y gastar
+distinta energía (el caso de FlashAttention, que reduce el tráfico a memoria). Un
+criterio basado solo en FLOPs no lo distingue; JIC sí.
 
-### JIC no es FIC con otro nombre
+Es un trabajo de tesis en curso. El detalle teórico (historia, auditoría, anclas,
+siguientes pasos) vive en [CLAUDE.md](CLAUDE.md).
 
-El proyecto arrancó como FIC (FLOPs Information Criterion), penalizando solo FLOPs
-con una constante de normalización elegida a mano. Una auditoría teórica encontró
-tres problemas: colisión de nombre con el Focused Information Criterion ya existente
-en la literatura, falta de invariancia de escala (esa constante rompía el ranking
-entre modelos al cambiar de unidad), y el penalty de parámetros dominando la fórmula.
-FIC se recupera como caso límite de JIC (`fic_as_special_case`): asumir energía
-proporcional a FLOPs con una tasa fija arbitraria. Ver CLAUDE.md sección 1 para el
-detalle completo, incluyendo por qué también se descartaron los nombres RIC y EIC.
+### De FIC a JIC
+
+El proyecto arrancó como FIC (FLOPs Information Criterion), que penalizaba FLOPs con
+una constante de normalización elegida a mano. Una auditoría encontró que el nombre
+choca con el Focused Information Criterion, que esa constante rompía el ranking al
+cambiar de unidades y que el término de parámetros dominaba la fórmula. Una primera
+versión de JIC (`D + log(FLOPs) + μ·E + 2k`) arregló las unidades, pero `2k` contaba
+doble con deviance de validación, `log(FLOPs)` no pesaba y μ dependía de `n`; la v2
+de arriba quita ambos términos y saca μ de un LP. FIC sigue disponible como caso
+límite (`fic_as_special_case`: energía proporcional a FLOPs).
 
 ---
 
@@ -61,85 +65,74 @@ detalle completo, incluyendo por qué también se descartaron los nombres RIC y 
 ```bash
 git clone https://github.com/RemiH06/FLOPs-Information-Criterion.git
 cd FLOPs-Information-Criterion
-pip install -e .
-```
-
-No hace falta publicar a PyPI para esto, la instalación editable ya da import limpio
-(`import jic`) sin hacks de `sys.path`. Extras opcionales:
-
-```bash
-pip install -e ".[optimizer]"  # torch, para jic.optimizer (NAS)
-pip install -e ".[energy]"     # psutil + pynvml, para jic.hardware
+pip install -e .               # numpy y scipy
+pip install -e ".[energy]"     # psutil y nvidia-ml-py: medir energía en GPU NVIDIA
+pip install -e ".[torch]"      # torch: contar FLOPs
 pip install -e ".[dev]"        # pytest
 ```
 
 ---
 
-## Uso básico
+## Uso
+
+### Riesgo, costo y precio sombra
 
 ```python
-from jic import ModelObservation, estimate_shadow_price, evaluate, compare
+from jic import Candidate, binary_risk, compare, lifecycle_cost, shadow_price
 
-observaciones = [
-    ModelObservation(name="chico",   deviance=120.0, flops=1e5, energy_joules=0.8, n_params=500,  n_samples=1000),
-    ModelObservation(name="mediano", deviance=95.0,  flops=3e5, energy_joules=2.1, n_params=1200, n_samples=1000),
-    ModelObservation(name="grande",  deviance=80.0,  flops=9e5, energy_joules=6.5, n_params=3000, n_samples=1000),
+candidatos = [
+    Candidate("logistica", risk=binary_risk(y_val, p_log), cost_joules=lifecycle_cost(40.0, 2e-6, n_inf=0)),
+    Candidate("mlp",       risk=binary_risk(y_val, p_mlp), cost_joules=lifecycle_cost(300.0, 1e-5, n_inf=0)),
+    # ...
 ]
 
-# mu (precio sombra, nats/Joule) se deriva de los datos, no se adivina
-estimado = estimate_shadow_price(observaciones, budget_joules=3.0)
-print(f"mu = {estimado.mu:.3f} (bootstrap={estimado.is_bootstrap})")
+sp = shadow_price(candidatos, budget_joules=2000)
+sp.mu             # nats por Joule; 0 si el presupuesto sobra
+sp.weights        # mezcla óptima del LP
+sp.best_single    # mejor modelo único que cabe en el presupuesto
+sp.duality_gap    # riesgo de best_single menos el valor del LP
+sp.budget_active  # si la restricción se agota
 
-resultados = compare(observaciones, mu=estimado.mu)
-for r in resultados:
-    print(f"{r.name}: JIC={r.jic:.2f}")
+ranking = compare(candidatos, sp.mu)
 ```
 
-### Presupuesto de energía a partir del hardware real
+Si solo hay deviance de entrenamiento (p. ej. una logística con lasso),
+`aic_risk(D_train, df, n) = (D_train + 2·df)/n` estima el riesgo fuera de muestra.
+
+### Medir energía en la GPU
+
+```python
+from jic import idle_power, measure_gpu_energy, dynamic_joules
+
+reposo = idle_power(30)                 # P_idle = reposo.mean_watts
+with measure_gpu_energy() as m:
+    entrenar(modelo)
+m.result.joules, m.result.seconds, m.result.method
+dynamic_joules(m.result, reposo.mean_watts)   # energía por encima del reposo
+```
+
+Usa el contador acumulado de NVML (`nvmlDeviceGetTotalEnergyConsumption`). Si el
+driver no lo soporta, integra la potencia muestreada a 10 Hz; `method` dice cuál se
+usó. Solo mide la GPU: en Windows no hay RAPL para CPU y memoria.
+
+### Contar FLOPs
+
+```python
+from jic import count_torch_flops, sparse_linear_flops
+
+count_torch_flops(modelo, x).total        # torch.utils.flop_counter.FlopCounterMode
+sparse_linear_flops(X_csr.nnz)            # 2·nnz: lineal sobre entradas dispersas (TF-IDF)
+```
+
+### Proponer un presupuesto desde el hardware
 
 ```python
 from jic import detect_hardware, estimate_energy_budget
 
-hw = detect_hardware(cpu_tdp_watts=15.0)  # TDP de la hoja de datos del chip, no se adivina
-presupuesto = estimate_energy_budget(hw, duration_seconds=60.0)
+B = estimate_energy_budget(detect_hardware(), duration_seconds=600)  # límite de potencia de la GPU × tiempo
 ```
 
-`cpu_tdp_watts` no se detecta automáticamente: no existe una API estándar
-multiplataforma para leerlo (Windows no tiene RAPL nativo). El GPU sí se detecta
-real vía NVML (`pynvml`) cuando hay una GPU NVIDIA disponible.
-
-### Contador de FLOPs
-
-```python
-from jic import count_flops, count_model_flops
-
-with count_flops() as counter:
-    resultado = modelo(datos)
-print(counter.get_total_flops())
-```
-
-Soporta NumPy, PyTorch y TensorFlow vía intercepción de funciones. Limitación
-conocida: no intercepta ufuncs de NumPy (`np.add`, `np.multiply`, etc, ver
-`jic/flop_counter.py`) ni estimadores de scikit-learn (no son operaciones
-tensoriales, necesitan fórmulas propias por tipo de estimador). Este backend es
-interino: el plan es migrar a perfiladores nativos por framework (`torch.utils.
-flop_counter`, `fvcore`/`calflops`, `jax` cost_analysis) en vez de mantener el
-interceptor manual — ver CLAUDE.md sección 6.
-
-### Búsqueda de arquitectura (NAS)
-
-```python
-from jic.optimizer import Architecture, JICObjective
-
-arch = Architecture({"num_layers": 2, "neurons": [64, 32], "activation": "relu", "dropout": 0.1, "batch_norm": False})
-# ... entrenar, medir flops, params, log_likelihood, energy_joules ...
-jic_obj = JICObjective(mu=1.5)  # mu obligatorio, sin default
-valor = jic_obj.evaluate(arch)
-```
-
-`JICObjective` requiere `architecture.energy_joules` ya medido: no lo adivina. La
-medición automática de energía todavía no está integrada aquí (ver CLAUDE.md
-sección 6).
+Ejemplo completo sin GPU: `python jic/examples/basic_usage.py`.
 
 ---
 
@@ -147,22 +140,27 @@ sección 6).
 
 ```
 jic/
-  joule_information_criterion.py  # la formula (unica fuente de verdad)
-  hardware.py                     # deteccion de hardware y presupuesto de energia
-  flop_counter.py                 # contador de FLOPs (backend interino)
-  model_profiler.py               # perfilado de modelos completos
-  optimizer/                      # busqueda de arquitectura (NAS), requiere torch
+  joule_information_criterion.py  # la fórmula, la geometría y el dual (única fuente de verdad)
+  risk.py                         # riesgo por ejemplo y AIC/n
+  energy.py                       # medición de energía por NVML
+  flops.py                        # conteo de FLOPs nativo de PyTorch
+  hardware.py                     # detección de hardware y presupuesto
   examples/
   tests/
+```
+
+```bash
+pytest jic/tests
 ```
 
 ---
 
 ## Estado y siguientes pasos
 
-Ver [CLAUDE.md](CLAUDE.md) para el detalle completo: historia del pivote FIC→JIC,
-anclas teóricas, principios de diseño, y los siguientes pasos priorizados
-(experimento E3 de FlashAttention, soporte multi-librería, etc).
+Primer uso real: un proyecto de Estimación Óptima que elige hiperparámetros de
+logística, MLP y transformers con energía medida en una RTX 3060. Después: el
+experimento de FlashAttention y un modelo físico de energía (FLOPs, tráfico de
+memoria y potencia estática) para estimar sin medir. Detalle en [CLAUDE.md](CLAUDE.md).
 
 ---
 

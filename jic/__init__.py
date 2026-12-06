@@ -1,54 +1,45 @@
-"""JIC: Joule Information Criterion. Ver joule_information_criterion.py para la derivacion."""
+"""JIC: Joule Information Criterion. La fórmula está en joule_information_criterion.py."""
 
+from .energy import EnergyMeasurement, dynamic_joules, idle_power, measure_gpu_energy
+from .flops import FlopCount, count_torch_flops, sparse_linear_flops
+from .hardware import HardwareProfile, detect_hardware, estimate_energy_budget
 from .joule_information_criterion import (
+    Candidate,
     JICResult,
-    ModelObservation,
-    ShadowPriceEstimate,
+    ShadowPrice,
     compare,
-    deviance_binary,
-    deviance_categorical,
-    deviance_gaussian,
-    estimate_shadow_price,
     evaluate,
     fic_as_special_case,
+    lifecycle_cost,
+    lower_convex_hull,
     pareto_frontier,
+    shadow_price,
 )
-from .hardware import HardwareProfile, detect_hardware, estimate_energy_budget
-from .flop_counter import (
-    FLOPCounterPython,
-    count_flops,
-    get_global_counter,
-    get_total_flops,
-    print_summary,
-    reset_counting,
-    start_counting,
-    stop_counting,
-)
-from .model_profiler import compare_models, count_model_flops
+from .risk import aic_risk, binary_risk, categorical_risk, gaussian_risk
 
 __all__ = [
+    "Candidate",
     "JICResult",
-    "ModelObservation",
-    "ShadowPriceEstimate",
+    "ShadowPrice",
     "compare",
-    "deviance_binary",
-    "deviance_categorical",
-    "deviance_gaussian",
-    "estimate_shadow_price",
     "evaluate",
     "fic_as_special_case",
+    "lifecycle_cost",
+    "lower_convex_hull",
     "pareto_frontier",
+    "shadow_price",
+    "aic_risk",
+    "binary_risk",
+    "categorical_risk",
+    "gaussian_risk",
+    "EnergyMeasurement",
+    "dynamic_joules",
+    "idle_power",
+    "measure_gpu_energy",
+    "FlopCount",
+    "count_torch_flops",
+    "sparse_linear_flops",
     "HardwareProfile",
     "detect_hardware",
     "estimate_energy_budget",
-    "FLOPCounterPython",
-    "count_flops",
-    "get_global_counter",
-    "get_total_flops",
-    "print_summary",
-    "reset_counting",
-    "start_counting",
-    "stop_counting",
-    "compare_models",
-    "count_model_flops",
 ]
