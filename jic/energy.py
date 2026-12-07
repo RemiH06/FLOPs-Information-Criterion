@@ -20,9 +20,10 @@ import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Iterator, Literal, Optional
+from typing import Callable, Iterator, Literal, Optional, TypeVar
 
 Method = Literal["counter", "power_sampling"]
+T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -129,6 +130,64 @@ def measure_gpu_energy(device_index: int = 0, sample_hz: float = 10.0) -> Iterat
         )
     finally:
         nvml.nvmlShutdown()
+
+
+@dataclass(frozen=True)
+class RepeatedMeasurement:
+    """Energía y tiempo por ejecución, promediados sobre `runs` dentro de una ventana."""
+
+    joules: float
+    seconds: float
+    runs: int
+    window: EnergyMeasurement
+
+    @property
+    def method(self) -> Method:
+        return self.window.method
+
+
+def torch_gpu_warmup(seconds: float = 0.5, n: int = 2048) -> None:
+    """Matmuls en la GPU para que el reloj llegue al mismo estado antes de medir."""
+    import torch
+
+    a = torch.randn(n, n, device="cuda")
+    end = time.perf_counter() + seconds
+    while time.perf_counter() < end:
+        a = torch.tanh(a @ a)
+        torch.cuda.synchronize()
+
+
+def measure_repeated(
+    task: Callable[[], T],
+    min_seconds: float = 2.0,
+    *,
+    warmup: Optional[Callable[[], None]] = None,
+    device_index: int = 0,
+    sample_hz: float = 10.0,
+) -> tuple[RepeatedMeasurement, T]:
+    """
+    Repite `task` dentro de una sola ventana hasta juntar `min_seconds` y divide
+    entre las repeticiones. Regresa la medición y la salida de la última.
+
+    Por qué: el contador de NVML se actualiza cada ~100 ms, así que una ventana
+    de una tarea corta es casi puro error de cuantización. En el proyecto de
+    EO, con ventanas de 2 s y `warmup=torch_gpu_warmup` (0.5 s antes de cada
+    ventana), el CV de E_train bajó a 2-12 %; sin calentar, la misma logística
+    iba de 3.7 a 13 J según el estado de reloj de la GPU.
+    """
+    if min_seconds < 0:
+        raise ValueError(f"min_seconds debe ser >= 0, se recibió {min_seconds}.")
+    if warmup is not None:
+        warmup()
+    runs, output = 0, None
+    with measure_gpu_energy(device_index, sample_hz) as meter:
+        start = time.perf_counter()
+        while runs == 0 or time.perf_counter() - start < min_seconds:
+            output = task()
+            _synchronize()
+            runs += 1
+    window = meter.result
+    return RepeatedMeasurement(window.joules / runs, window.seconds / runs, runs, window), output
 
 
 def idle_power(seconds: float = 30.0, device_index: int = 0) -> EnergyMeasurement:

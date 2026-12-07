@@ -99,6 +99,24 @@ ranking = compare(candidatos, sp.mu)
 Si solo hay deviance de entrenamiento (p. ej. una logística con lasso),
 `aic_risk(D_train, df, n) = (D_train + 2·df)/n` estima el riesgo fuera de muestra.
 
+### Varios recursos, un precio sombra por cada uno
+
+```python
+from jic import ResourceCandidate, compare_resources, shadow_prices
+
+# costos: (J de entrenamiento, J de inferencia por millón de predicciones)
+modelos = [
+    ResourceCandidate("logistica", 0.62, (40.0, 2.0)),
+    ResourceCandidate("mlp",       0.55, (300.0, 10.0)),
+]
+sp = shadow_prices(modelos, budgets=(200.0, 50.0))
+sp.mu              # (nats/J de entrenamiento, nats/J de inferencia); 0 en el recurso que sobra
+compare_resources(modelos, sp.mu)
+```
+
+`JIC = r̂ + Σ_k μ_k·C_k`. Cada recurso conserva sus unidades, así que no hace falta
+convertir uno en otro. `shadow_price` es el caso de un solo recurso.
+
 ### Medir energía en la GPU
 
 ```python
@@ -114,6 +132,17 @@ dynamic_joules(m.result, reposo.mean_watts)   # energía por encima del reposo
 Usa el contador acumulado de NVML (`nvmlDeviceGetTotalEnergyConsumption`). Si el
 driver no lo soporta, integra la potencia muestreada a 10 Hz; `method` dice cuál se
 usó. Solo mide la GPU: en Windows no hay RAPL para CPU y memoria.
+
+Para tareas cortas, `measure_repeated` repite la tarea dentro de una ventana de al
+menos 2 s y divide entre las repeticiones. El contador se actualiza cada ~100 ms, así
+que medir una sola ejecución corta da casi puro ruido:
+
+```python
+from jic import measure_repeated, torch_gpu_warmup
+
+m, salida = measure_repeated(lambda: entrenar(modelo), min_seconds=2.0, warmup=torch_gpu_warmup)
+m.joules, m.seconds, m.runs   # por ejecución
+```
 
 ### Contar FLOPs
 
@@ -157,8 +186,10 @@ pytest jic/tests
 
 ## Estado y siguientes pasos
 
-Primer uso real: un proyecto de Estimación Óptima que elige hiperparámetros de
-logística, MLP y transformers con energía medida en una RTX 3060. Después: el
+Primer uso real (terminado): un proyecto de Estimación Óptima que eligió
+hiperparámetros de logística, MLP y transformers con energía medida en una RTX 3060.
+JIC cedió de 0.8 a 2.7 puntos de accuracy en prueba a cambio de 9 a ~2,900 veces menos
+energía, y ningún transformer entró a la envolvente convexa. Siguiente: el
 experimento de FlashAttention y un modelo físico de energía (FLOPs, tráfico de
 memoria y potencia estática) para estimar sin medir. Detalle en [CLAUDE.md](CLAUDE.md).
 

@@ -31,8 +31,9 @@ Consecuencias que el notebook usa:
 - Solo los modelos de la envolvente convexa inferior de (C, r̂) pueden ganar
   JIC para algún μ ≥ 0 (`lower_convex_hull`).
 - El LP puede mezclar dos modelos; elegir uno solo abre una brecha de
-  dualidad (`ShadowPrice.duality_gap`), que es 0 cuando la frontera es convexa
-  en el presupuesto.
+  dualidad (`ShadowPrice.duality_gap`), que es 0 cuando el presupuesto cae en
+  un vértice de la envolvente o no se agota.
+- Forma general con K recursos (`shadow_prices`): un μ_k por presupuesto.
 
 Invariancia de escala: cambiar de J a mJ multiplica C y B por 1000 y divide μ
 entre 1000. El ranking y el valor de JIC no cambian. Ninguna constante de la
@@ -172,21 +173,115 @@ class ShadowPrice:
 def shadow_price(
     candidates: Sequence[Candidate], budget_joules: float, *, tol: float = 1e-9
 ) -> ShadowPrice:
+    """Caso de un solo recurso (K = 1) de `shadow_prices`."""
+    as_resources = [ResourceCandidate(c.name, c.risk, (c.cost_joules,)) for c in candidates]
+    multi = shadow_prices(as_resources, (budget_joules,), tol=tol)
+    best = candidates[as_resources.index(multi.best_single)]
+    return ShadowPrice(
+        mu=multi.mu[0],
+        weights=multi.weights,
+        names=multi.names,
+        lp_value=multi.lp_value,
+        best_single=best,
+        duality_gap=multi.duality_gap,
+        budget_active=multi.budget_active[0],
+        budget_joules=budget_joules,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Forma general: un precio sombra por recurso
+# ---------------------------------------------------------------------------
+#
+#   JIC(m) = r̂(m) + Σ_k μ_k·C_k(m)
+#   μ = duales de  min Σ wᵢ r̂ᵢ  s.a.  Σ wᵢ C_kᵢ ≤ B_k (k = 1..K), Σ wᵢ = 1, w ≥ 0
+#
+# Cada recurso tiene sus unidades (J de entrenamiento, J de inferencia,
+# segundos, memoria) y su μ_k en nats por esa unidad, así que no hace falta
+# convertir recursos entre sí. K = 1 con C = E_train + N_inf·e_inf es la forma
+# de arriba; separar E_train y la energía de inferencia en dos presupuestos es
+# K = 2.
+
+
+@dataclass(frozen=True)
+class ResourceCandidate:
+    """Un modelo con un costo por recurso, en el orden de los presupuestos."""
+
+    name: str
+    risk: float
+    costs: tuple[float, ...]
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.risk):
+            raise ValueError(f"'{self.name}': risk debe ser finito, se recibió {self.risk}.")
+        if not self.costs or any(not math.isfinite(c) or c < 0 for c in self.costs):
+            raise ValueError(
+                f"'{self.name}': costs debe tener al menos un costo y todos finitos y >= 0, "
+                f"se recibió {self.costs}."
+            )
+
+
+@dataclass(frozen=True)
+class ResourceJICResult:
+    name: str
+    jic: float
+    risk: float
+    penalty: float  # Σ μ_k·C_k
+    mu: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class ShadowPrices:
+    """Como `ShadowPrice`, con un μ y una bandera de actividad por recurso."""
+
+    mu: tuple[float, ...]
+    weights: tuple[float, ...]
+    names: tuple[str, ...]
+    lp_value: float
+    best_single: ResourceCandidate
+    duality_gap: float
+    budget_active: tuple[bool, ...]
+    budgets: tuple[float, ...]
+
+
+def evaluate_resources(candidate: ResourceCandidate, mu: Sequence[float]) -> ResourceJICResult:
+    if len(mu) != len(candidate.costs):
+        raise ValueError(
+            f"'{candidate.name}' tiene {len(candidate.costs)} costos y se recibieron {len(mu)} precios."
+        )
+    if any(m < 0 for m in mu):
+        raise ValueError(f"Los precios sombra no pueden ser negativos, se recibió {tuple(mu)}.")
+    penalty = sum(m * c for m, c in zip(mu, candidate.costs))
+    return ResourceJICResult(candidate.name, candidate.risk + penalty, candidate.risk, penalty, tuple(mu))
+
+
+def compare_resources(
+    candidates: Sequence[ResourceCandidate], mu: Sequence[float]
+) -> tuple[ResourceJICResult, ...]:
+    return tuple(sorted((evaluate_resources(c, mu) for c in candidates), key=lambda r: r.jic))
+
+
+def shadow_prices(
+    candidates: Sequence[ResourceCandidate], budgets: Sequence[float], *, tol: float = 1e-9
+) -> ShadowPrices:
     if not candidates:
         raise ValueError("Se necesita al menos un candidato.")
-    costs = np.array([c.cost_joules for c in candidates])
+    k = len(budgets)
+    if any(len(c.costs) != k for c in candidates):
+        raise ValueError(f"Cada candidato debe traer {k} costos, uno por presupuesto.")
+    costs = np.array([c.costs for c in candidates]).T  # (K, m)
     risks = np.array([c.risk for c in candidates])
-    feasible = costs <= budget_joules
+    b = np.asarray(budgets, dtype=float)
+    feasible = (costs <= b[:, None]).all(axis=0)
     if not feasible.any():
         raise ValueError(
-            f"Presupuesto infactible: B = {budget_joules} J y el modelo más barato cuesta "
-            f"{costs.min()} J."
+            f"Presupuesto infactible: ningún candidato cumple todos los presupuestos {tuple(budgets)}."
         )
 
     res = linprog(
         c=risks,
-        A_ub=costs[None, :],
-        b_ub=[budget_joules],
+        A_ub=costs,
+        b_ub=b,
         A_eq=np.ones((1, len(candidates))),
         b_eq=[1.0],
         bounds=(0, None),
@@ -195,21 +290,23 @@ def shadow_price(
     if res.status != 0:
         raise RuntimeError(f"HiGHS no resolvió el LP: {res.message}")
 
-    # HiGHS reporta d(valor)/d(b_ub) <= 0 para una restricción <= en minimización.
-    mu = max(0.0, -float(res.ineqlin.marginals[0]))
-    slack = float(res.ineqlin.residual[0])
+    # HiGHS reporta d(valor)/d(b_ub) <= 0 para restricciones <= en minimización.
+    mu = tuple(max(0.0, -float(m)) for m in res.ineqlin.marginals)
+    slack = res.ineqlin.residual
     best_idx = int(np.flatnonzero(feasible)[np.argmin(risks[feasible])])
     lp_value = float(res.fun)
 
-    return ShadowPrice(
+    return ShadowPrices(
         mu=mu,
         weights=tuple(float(w) for w in res.x),
         names=tuple(c.name for c in candidates),
         lp_value=lp_value,
         best_single=candidates[best_idx],
         duality_gap=max(0.0, float(risks[best_idx]) - lp_value),
-        budget_active=slack <= tol * max(1.0, abs(budget_joules)),
-        budget_joules=budget_joules,
+        budget_active=tuple(
+            bool(s <= tol * max(1.0, abs(bk))) for s, bk in zip(slack, budgets)
+        ),
+        budgets=tuple(float(bk) for bk in budgets),
     )
 
 

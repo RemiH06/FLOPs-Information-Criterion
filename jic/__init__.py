@@ -1,19 +1,33 @@
 """JIC: Joule Information Criterion. La fórmula está en joule_information_criterion.py."""
 
-from .energy import EnergyMeasurement, dynamic_joules, idle_power, measure_gpu_energy
+from .energy import (
+    EnergyMeasurement,
+    RepeatedMeasurement,
+    dynamic_joules,
+    idle_power,
+    measure_gpu_energy,
+    measure_repeated,
+    torch_gpu_warmup,
+)
 from .flops import FlopCount, count_torch_flops, sparse_linear_flops
 from .hardware import HardwareProfile, detect_hardware, estimate_energy_budget
 from .joule_information_criterion import (
     Candidate,
     JICResult,
+    ResourceCandidate,
+    ResourceJICResult,
     ShadowPrice,
+    ShadowPrices,
     compare,
+    compare_resources,
     evaluate,
+    evaluate_resources,
     fic_as_special_case,
     lifecycle_cost,
     lower_convex_hull,
     pareto_frontier,
     shadow_price,
+    shadow_prices,
 )
 from .risk import aic_risk, binary_risk, categorical_risk, gaussian_risk
 
@@ -28,6 +42,12 @@ __all__ = [
     "lower_convex_hull",
     "pareto_frontier",
     "shadow_price",
+    "ResourceCandidate",
+    "ResourceJICResult",
+    "ShadowPrices",
+    "compare_resources",
+    "evaluate_resources",
+    "shadow_prices",
     "aic_risk",
     "binary_risk",
     "categorical_risk",
@@ -36,6 +56,9 @@ __all__ = [
     "dynamic_joules",
     "idle_power",
     "measure_gpu_energy",
+    "RepeatedMeasurement",
+    "measure_repeated",
+    "torch_gpu_warmup",
     "FlopCount",
     "count_torch_flops",
     "sparse_linear_flops",
