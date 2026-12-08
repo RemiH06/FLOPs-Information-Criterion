@@ -71,7 +71,7 @@ pip install -e .               # numpy y scipy
 pip install -e ".[energy]"     # psutil y nvidia-ml-py: medir energía en GPU NVIDIA
 pip install -e ".[torch]"      # torch: contar FLOPs
 pip install -e ".[dev]"        # pytest
-pip install -e ".[notebook]"   # plotly, kaleido y jupyter: concept.ipynb
+pip install -e ".[notebook]"   # plotly, kaleido, jupyter y pandas: los notebooks
 ```
 
 ---
@@ -190,7 +190,9 @@ from jic import detect_hardware, estimate_energy_budget
 B = estimate_energy_budget(detect_hardware(), duration_seconds=600)  # límite de potencia de la GPU × tiempo
 ```
 
-Ejemplo completo sin GPU: `python jic/examples/basic_usage.py`.
+Ejemplo completo sin GPU: `python jic/examples/basic_usage.py`. Recorrido con datos medidos
+(precio sombra, rangos de μ, ruta de N_inf, dos presupuestos, TPE contra NSGA-II y la
+ejecución como candidato): [tutorial.ipynb](tutorial.ipynb).
 
 ---
 
@@ -207,7 +209,9 @@ jic/
   examples/
   tests/
 concept.ipynb                     # marco conceptual con datos sintéticos (sin GPU)
-concepto.py                       # datos y gráficas del notebook
+tutorial.ipynb                    # la librería sobre energía medida (EO e I2), sin GPU
+concepto.py                       # datos sintéticos y gráficas de los dos notebooks
+tutorial/                         # resultados medidos de EO y su carga
 docs/                             # un texto por iteración: i1_e3, i2_ejecucion, i3_marco
 ```
 

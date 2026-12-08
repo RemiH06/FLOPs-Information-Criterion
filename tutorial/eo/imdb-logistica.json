@@ -1,0 +1,11 @@
+{
+  "estudio": "imdb-logistica",
+  "p_idle_w": 12.060317330425905,
+  "metodo": "counter",
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "python": "3.10.0",
+  "optuna": "5.1.0",
+  "fecha": "2026-12-06 22:20"
+}

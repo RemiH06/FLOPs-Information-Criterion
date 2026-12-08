@@ -1,4 +1,4 @@
-"""Datos sintéticos y gráficas de concept.ipynb. El notebook solo llama a estas funciones."""
+"""Datos sintéticos y gráficas de concept.ipynb y tutorial.ipynb. Los notebooks solo llaman a estas funciones."""
 
 from __future__ import annotations
 
@@ -12,9 +12,10 @@ from jic import (
     Candidate,
     LifecycleCandidate,
     budget_route,
-    lower_convex_hull,
+    hypervolume,
     mu_ranges,
     pareto_frontier,
+    shadow_price,
 )
 
 # GitHub no ejecuta el JavaScript de Plotly: la salida lleva también un PNG.
@@ -106,4 +107,41 @@ def fig_ruta(life: list[LifecycleCandidate], presupuesto: float) -> go.Figure:
     fig.update_layout(title=f"Ruta de N_inf con presupuesto de vida B = {presupuesto:g} J")
     fig.update_xaxes(type="log", title="N_inf: predicciones esperadas (escala log)")
     fig.update_yaxes(title="r̂ del modelo elegido (nats por ejemplo)")
+    return fig
+
+
+def fig_presupuesto(cands: list[Candidate], puntos: int = 200) -> go.Figure:
+    """
+    μ del LP y brecha de dualidad del mejor modelo único al barrer B entre el más barato y
+    el más caro. En escala log, el tramo con μ = 0 queda fuera de la gráfica.
+    """
+    costos = [c.cost_joules for c in cands]
+    bs = np.geomspace(min(costos), max(costos), puntos)
+    sps = [shadow_price(cands, float(b)) for b in bs]
+    fig = go.Figure()
+    fig.add_scatter(x=bs, y=[sp.mu for sp in sps], mode="lines", name="μ", line=dict(color=ACENTO, shape="hv"))
+    fig.add_scatter(x=bs, y=[sp.duality_gap for sp in sps], mode="lines", name="brecha (nats por ejemplo)",
+                    line=dict(color=SEGUNDO), yaxis="y2")
+    fig.update_layout(
+        title="Precio sombra y brecha según el presupuesto",
+        # exponentformat: sin él, Plotly escribe 1e-4 como "100μ" y se confunde con el precio sombra.
+        yaxis=dict(title="μ (nats por ejemplo por J, escala log)", type="log", exponentformat="power"),
+        yaxis2=dict(title="brecha (nats por ejemplo)", overlaying="y", side="right", showgrid=False,
+                    tickmode="auto", rangemode="tozero"),
+        legend=dict(x=0.6, y=0.98),
+    )
+    fig.update_xaxes(type="log", title="B: presupuesto (J, escala log)")
+    return fig
+
+
+def fig_hipervolumen(trials: dict[str, list[Candidate]], referencia: tuple[float, float]) -> go.Figure:
+    """Hipervolumen en (log10 C, r̂) acumulado trial a trial, una curva por búsqueda."""
+    fig = go.Figure()
+    for (nombre, cands), color in zip(trials.items(), (ACENTO, SEGUNDO, GRIS)):
+        hv = [hypervolume(cands[: k + 1], referencia) for k in range(len(cands))]
+        fig.add_scatter(x=list(range(1, len(hv) + 1)), y=hv, mode="lines", name=nombre,
+                        line=dict(color=color, shape="hv"))
+    fig.update_layout(title="Hipervolumen acumulado por trial", legend=dict(x=0.75, y=0.1))
+    fig.update_xaxes(title="trial")
+    fig.update_yaxes(title="hipervolumen en (log10 J, nats por ejemplo)")
     return fig
