@@ -40,6 +40,17 @@ from .joule_information_criterion import (
     shadow_price,
     shadow_prices,
 )
+from .uncertainty import (
+    NInfDecision,
+    PerfectInformation,
+    SelectionBootstrap,
+    Tie,
+    bootstrap_selection,
+    cheapest_tied,
+    jic_ties,
+    n_inf_decisions,
+    perfect_information,
+)
 from .risk import aic_risk, binary_risk, categorical_risk, gaussian_risk
 
 __all__ = [
@@ -68,6 +79,15 @@ __all__ = [
     "mu_ranges",
     "hypervolume",
     "extremes",
+    "Tie",
+    "jic_ties",
+    "cheapest_tied",
+    "SelectionBootstrap",
+    "bootstrap_selection",
+    "NInfDecision",
+    "n_inf_decisions",
+    "PerfectInformation",
+    "perfect_information",
     "aic_risk",
     "binary_risk",
     "categorical_risk",

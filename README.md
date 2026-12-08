@@ -144,6 +144,29 @@ que la elección solo cambia en esos umbrales. El rango de μ de un vértice dic
 puede moverse el presupuesto antes de que cambie la elección: con `B` entre dos vértices
 vecinos, el μ del LP es la frontera común de sus intervalos.
 
+### Incertidumbre
+
+r̂ es una media de deviances por ejemplo, así que su error sale de esas deviances. Dos
+modelos evaluados en los mismos ejemplos se comparan con la diferencia pareada, que tiene
+mucho menos error que cada r̂ por separado.
+
+```python
+from jic import bootstrap_selection, cheapest_tied, jic_ties, n_inf_decisions, perfect_information
+
+# dev: (ejemplos de validación, modelos), deviance de cada ejemplo; costos en J
+empates = jic_ties(dev, costos, mu=0.0012, names=nombres, cost_se=ee_costos)  # z = 1 por defecto
+cheapest_tied(empates)             # regla de un error estándar: el más barato de los que empatan
+boot = bootstrap_selection(dev, costos, budget_joules=20, names=nombres, cost_cv=0.06)
+boot.p_best, boot.p_hull, boot.mu_interval(0.9)   # qué tan seguido gana cada uno; μ con intervalo
+
+for regla in n_inf_decisions(vida, budget_joules=300, n_inf_samples=muestras_de_n, alpha=0.05):
+    regla.rule, regla.n_inf, regla.choice, regla.violation   # esperado, probabilístico, robusto
+perfect_information(vida, 300, muestras_de_n).risk         # r̂ si se conociera N_inf
+```
+
+C es lineal y creciente en N_inf, así que cada regla se reduce a evaluar en un N
+efectivo: la media, el cuantil 1 − α o el máximo. Con N_inf determinista coinciden.
+
 ### Medir energía en la GPU
 
 ```python
@@ -202,6 +225,7 @@ ejecución como candidato): [tutorial.ipynb](tutorial.ipynb).
 jic/
   joule_information_criterion.py  # la fórmula, la geometría y el dual (única fuente de verdad)
   analysis.py                     # ruta de N_inf, rangos de μ, hipervolumen y extremos
+  uncertainty.py                  # empates con error estándar, bootstrap de la decisión, N_inf incierto
   risk.py                         # riesgo por ejemplo y AIC/n
   energy.py                       # medición de energía por NVML
   flops.py                        # FLOPs nativos de PyTorch y bytes sin fusionar
@@ -212,7 +236,7 @@ concept.ipynb                     # marco conceptual con datos sintéticos (sin 
 tutorial.ipynb                    # la librería sobre energía medida (EO e I2), sin GPU
 concepto.py                       # datos sintéticos y gráficas de los dos notebooks
 tutorial/                         # resultados medidos de EO y su carga
-docs/                             # un texto por iteración: i1_e3, i2_ejecucion, i3_marco
+docs/                             # un texto por iteración: i1_e3, i2_ejecucion, i3_marco, i4_incertidumbre
 ```
 
 ```bash
@@ -233,7 +257,10 @@ atención sin fusionar con los mismos FLOPs ([docs/i1_e3.md](docs/i1_e3.md)), y 
 de potencia baja 28 a 31 % la energía de inferencia de bert-mini sin cambiar FLOPs ni
 salida ([docs/i2_ejecucion.md](docs/i2_ejecucion.md)). Un modelo físico con FLOPs,
 bytes y operaciones predice la energía con 17 % de error, contra 49 % con FLOPs solos.
-Siguiente: incertidumbre en r̂ y en N_inf, y un LLM chico.
+Con barras de error ([docs/i4_incertidumbre.md](docs/i4_incertidumbre.md)): tres
+distilbert empatan en riesgo con el mejor MLP dentro del error estándar, y la regla de un
+error estándar elige el MLP, 130 veces más barato; con N_inf incierto, presupuestar con
+su media se pasa del presupuesto 7 a 23 % de las veces. Siguiente: un LLM chico.
 
 ---
 
