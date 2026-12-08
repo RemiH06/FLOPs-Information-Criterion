@@ -28,7 +28,7 @@ if __name__ == "__main__":
     cands = candidatos(n_inf=0)  # análisis de entrenamiento
     print("Envolvente convexa:", [c.name for c in lower_convex_hull(cands)])
 
-    print(f"\n{'B (J)':>8} {'μ (nats/J)':>12} {'activa':>7} {'mejor único':>12} {'brecha':>8}")
+    print(f"\n{'B (J)':>8} {'μ (nats/ej/J)':>12} {'activa':>7} {'mejor único':>12} {'brecha':>8}")
     for budget in (50, 500, 2000, 10_000, 20_000):
         sp = shadow_price(cands, budget)
         print(f"{budget:>8} {sp.mu:>12.2e} {str(sp.budget_active):>7} {sp.best_single.name:>12} {sp.duality_gap:>8.4f}")

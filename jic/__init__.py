@@ -1,5 +1,16 @@
 """JIC: Joule Information Criterion. La fórmula está en joule_information_criterion.py."""
 
+from .analysis import (
+    Extremes,
+    LifecycleCandidate,
+    MuRange,
+    RouteSegment,
+    budget_route,
+    extremes,
+    hypervolume,
+    mu_ranges,
+    n_inf_crossing,
+)
 from .energy import (
     EnergyMeasurement,
     RepeatedMeasurement,
@@ -48,6 +59,15 @@ __all__ = [
     "compare_resources",
     "evaluate_resources",
     "shadow_prices",
+    "LifecycleCandidate",
+    "RouteSegment",
+    "MuRange",
+    "Extremes",
+    "budget_route",
+    "n_inf_crossing",
+    "mu_ranges",
+    "hypervolume",
+    "extremes",
     "aic_risk",
     "binary_risk",
     "categorical_risk",

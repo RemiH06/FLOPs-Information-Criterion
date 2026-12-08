@@ -11,7 +11,7 @@ JIC v2: Joule Information Criterion. Única fuente de verdad de la fórmula.
 - C: costo energético del ciclo de vida. `N_inf` (predicciones esperadas) es
   el tipo de cambio entre energía de entrenamiento e inferencia; `N_inf = 0`
   es el análisis de entrenamiento.
-- μ (nats por Joule): cuánto riesgo por ejemplo vale un Joule más de
+- μ (nats por ejemplo por Joule): cuánto riesgo por ejemplo vale un Joule más de
   presupuesto. Sale del dual del LP, no se elige a mano.
 
 Qué cambió respecto a v1 (`D + log(FLOPs) + μ·E + 2k`):
@@ -151,7 +151,7 @@ def lower_convex_hull(candidates: Sequence[Candidate]) -> tuple[Candidate, ...]:
 @dataclass(frozen=True)
 class ShadowPrice:
     """
-    mu: marginal de la restricción Σ wᵢ Cᵢ ≤ B, en positivo (nats/J).
+    mu: marginal de la restricción Σ wᵢ Cᵢ ≤ B, en positivo (nats por ejemplo por J).
     weights: w óptimo, en el orden de los candidatos recibidos.
     lp_value: Σ wᵢ r̂ᵢ óptimo (cota inferior de cualquier modelo único).
     best_single: el modelo único de menor riesgo con Cᵢ ≤ B.

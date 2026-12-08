@@ -30,9 +30,10 @@ C(m)   = E_train + N_inf·e_inf
 
 - `r̂`: riesgo por ejemplo fuera de muestra (deviance media, en nats por ejemplo).
   Por ejemplo, no total, para que μ no dependa del tamaño de validación.
-- `C`: costo energético del ciclo de vida. `N_inf` son las predicciones esperadas:
+- `JIC` está en las mismas unidades que `r̂`: nats por ejemplo.
+- `C`: costo energético del ciclo de vida, en Joules. `N_inf` son las predicciones esperadas:
   con `N_inf = 0` el análisis es solo de entrenamiento.
-- `μ` (nats/Joule): el precio sombra de un presupuesto de energía `B`. No se elige a
+- `μ` (nats por ejemplo por Joule): el precio sombra de un presupuesto de energía `B`. No se elige a
   mano: es la variable dual de la restricción de presupuesto de un LP sobre los
   modelos ya medidos. Si el presupuesto no se agota, μ = 0 (holgura complementaria).
 
@@ -87,7 +88,7 @@ candidatos = [
 ]
 
 sp = shadow_price(candidatos, budget_joules=2000)
-sp.mu             # nats por Joule; 0 si el presupuesto sobra
+sp.mu             # nats por ejemplo por Joule; 0 si el presupuesto sobra
 sp.weights        # mezcla óptima del LP
 sp.best_single    # mejor modelo único que cabe en el presupuesto
 sp.duality_gap    # riesgo de best_single menos el valor del LP
@@ -110,12 +111,36 @@ modelos = [
     ResourceCandidate("mlp",       0.55, (300.0, 10.0)),
 ]
 sp = shadow_prices(modelos, budgets=(200.0, 50.0))
-sp.mu              # (nats/J de entrenamiento, nats/J de inferencia); 0 en el recurso que sobra
+sp.mu              # (nats/ejemplo por J de entrenamiento, por J de inferencia); 0 en el recurso que sobra
 compare_resources(modelos, sp.mu)
 ```
 
 `JIC = r̂ + Σ_k μ_k·C_k`. Cada recurso conserva sus unidades, así que no hace falta
 convertir uno en otro. `shadow_price` es el caso de un solo recurso.
+
+### Análisis sobre la envolvente
+
+```python
+from jic import LifecycleCandidate, budget_route, extremes, hypervolume, mu_ranges, n_inf_crossing
+
+vida = [LifecycleCandidate("logistica", 0.62, e_train=60.0, e_inf=1e-7),
+        LifecycleCandidate("mlp",       0.55, e_train=40.0, e_inf=2e-6)]
+
+n_inf_crossing(*vida)              # N_inf en que sus costos empatan: ΔE_train / Δe_inf
+n_inf_crossing(*vida, mu=0.002)    # N_inf en que empata su JIC
+for tramo in budget_route(vida, budget_joules=150):
+    tramo.n_low, tramo.n_high, tramo.candidate.name   # qué modelo cabe y gana en cada tramo de N_inf
+
+candidatos = [c.at(n_inf=1e8) for c in vida]          # Candidate con C = E_train + N_inf·e_inf
+mu_ranges(candidatos)              # por vértice de la envolvente: μ en que JIC lo elige
+hypervolume(candidatos, reference=(1e3, 1.0))         # área dominada en (log10 C, r̂)
+extremes(candidatos, mu=0.002)     # menor riesgo, JIC, más barato de la frontera, peor riesgo
+```
+
+`budget_route` es exacta: un modelo cabe mientras `N_inf ≤ (B − E_train) / e_inf`, así
+que la elección solo cambia en esos umbrales. El rango de μ de un vértice dice cuánto
+puede moverse el presupuesto antes de que cambie la elección: con `B` entre dos vértices
+vecinos, el μ del LP es la frontera común de sus intervalos.
 
 ### Medir energía en la GPU
 
@@ -172,6 +197,7 @@ Ejemplo completo sin GPU: `python jic/examples/basic_usage.py`.
 ```
 jic/
   joule_information_criterion.py  # la fórmula, la geometría y el dual (única fuente de verdad)
+  analysis.py                     # ruta de N_inf, rangos de μ, hipervolumen y extremos
   risk.py                         # riesgo por ejemplo y AIC/n
   energy.py                       # medición de energía por NVML
   flops.py                        # FLOPs nativos de PyTorch y bytes sin fusionar
@@ -191,9 +217,14 @@ pytest jic/tests
 Primer uso real (terminado): un proyecto de Estimación Óptima que eligió
 hiperparámetros de logística, MLP y transformers con energía medida en una RTX 3060.
 JIC cedió de 0.8 a 2.7 puntos de accuracy en prueba a cambio de 9 a ~2,900 veces menos
-energía, y ningún transformer entró a la envolvente convexa. Siguiente: el
-experimento de FlashAttention y un modelo físico de energía (FLOPs, tráfico de
-memoria y potencia estática) para estimar sin medir. Detalle en [CLAUDE.md](CLAUDE.md).
+energía, y ningún transformer entró a la envolvente convexa.
+
+Medido después en la misma GPU: FlashAttention gasta de 66 a 82 % menos energía que la
+atención sin fusionar con los mismos FLOPs ([docs/i1_e3.md](docs/i1_e3.md)), y un tope
+de potencia baja 28 a 31 % la energía de inferencia de bert-mini sin cambiar FLOPs ni
+salida ([docs/i2_ejecucion.md](docs/i2_ejecucion.md)). Un modelo físico con FLOPs,
+bytes y operaciones predice la energía con 17 % de error, contra 49 % con FLOPs solos.
+Siguiente: incertidumbre en r̂ y en N_inf, y un LLM chico.
 
 ---
 

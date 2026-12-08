@@ -3,7 +3,7 @@ Riesgo por ejemplo: la deviance media (-2·log L / n), en nats de deviance por
 ejemplo. Es el término r̂(m) de JIC v2.
 
 Por qué por ejemplo y no la deviance total: la deviance total crece con n, así
-que el precio sombra μ (nats por Joule) cambiaba con el tamaño del conjunto de
+que el precio sombra μ (nats por ejemplo por Joule) cambiaba con el tamaño del conjunto de
 validación. Dividida entre n, r̂ estima la deviance esperada de una predicción
 nueva y μ deja de depender de n.
 
