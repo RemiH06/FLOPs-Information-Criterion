@@ -8,7 +8,8 @@ el mismo pico y hasta 1.9× de diferencia). Aquí se mide el tráfico total:
 de una pasada. También `lts__t_bytes.sum` (tráfico de L2), por si el costo
 sigue a la jerarquía completa y no solo a la DRAM.
 
-Uso (WSL de Pixilate; los contadores piden `RmProfilingAdminOnly=0` en Windows):
+Uso (WSL de Pixilate):
+    python pixilate/i2_ncu.py analitico         # bytes con jic.count_torch_bytes, sin contadores
     python pixilate/i2_ncu.py correr            # todas las configuraciones de E3 y bert-mini
     python pixilate/i2_ncu.py e3 --seq 1024 --mode forward --backend flash --batch 4   # una pasada (lo llama ncu)
 
@@ -109,9 +110,48 @@ def correr(args) -> None:
     print(f"Guardado: {ruta}")
 
 
+def analitico(_args) -> None:
+    """Bytes del modelo sin fusionar (`count_torch_bytes`) para las mismas configuraciones."""
+    sys.path.insert(0, str(Path(__file__).parent))
+    from e3_atencion import make_inputs, make_task
+    from i2_bert import ATENCIONES, LOTES, PRECISIONES, cargar_modelo, tarea, textos_val, tokens
+    from jic import count_torch_bytes
+
+    vacio = {"experimento": "", "batch": "", "seq": "", "mode": "", "backend": "",
+             "precision": "", "atencion": "", "lote": ""}
+    filas = []
+    for (b, L), modo, be in itertools.product(E3_PUNTOS, E3_MODOS, E3_BACKENDS):
+        if be == "math" and modo == "train" and L == 4096 and b == 4:
+            continue
+        q, k, v = make_inputs(b, 16, L, 64, modo == "train")
+        c = count_torch_bytes(make_task(be, modo, q, k, v))
+        n = c.total
+        filas.append({**vacio, "experimento": "e3", "batch": b, "seq": L, "mode": modo, "backend": be,
+                      "bytes": n, "ops": c.operations})
+        print(f"e3 b{b} L{L} {modo} {be}: {n / 2**20:.0f} MiB")
+        del q, k, v
+        torch.cuda.empty_cache()
+    X = tokens(textos_val().val[: max(LOTES)])
+    for prec, atn in itertools.product(PRECISIONES, ATENCIONES):
+        modelo = cargar_modelo(prec, atn)
+        for lote in LOTES:
+            c = count_torch_bytes(tarea(modelo, X, lote))
+            n = c.total
+            filas.append({**vacio, "experimento": "bert", "precision": prec, "atencion": atn, "lote": lote,
+                          "bytes": n, "ops": c.operations})
+            print(f"bert {prec} {atn} b{lote}: {n / 2**20:.1f} MiB")
+    ruta = Path("pixilate/resultados/i2_bytes_analitico.csv")
+    with ruta.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(filas[0]))
+        w.writeheader()
+        w.writerows(filas)
+    print(f"Guardado: {ruta}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("analitico")
     c = sub.add_parser("correr")
     c.add_argument("--solo", choices=("e3", "bert"))
     e = sub.add_parser("e3")
@@ -120,7 +160,7 @@ def main() -> None:
     e.add_argument("--backend", choices=E3_BACKENDS, required=True)
     e.add_argument("--batch", type=int, required=True)
     args = p.parse_args()
-    {"correr": correr, "e3": pasada_e3}[args.cmd](args)
+    {"correr": correr, "e3": pasada_e3, "analitico": analitico}[args.cmd](args)
 
 
 if __name__ == "__main__":

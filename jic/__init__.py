@@ -9,7 +9,7 @@ from .energy import (
     measure_repeated,
     torch_gpu_warmup,
 )
-from .flops import FlopCount, count_torch_flops, sparse_linear_flops
+from .flops import ByteCount, FlopCount, count_torch_bytes, count_torch_flops, sparse_linear_flops
 from .hardware import HardwareProfile, detect_hardware, estimate_energy_budget
 from .joule_information_criterion import (
     Candidate,
@@ -61,6 +61,8 @@ __all__ = [
     "torch_gpu_warmup",
     "FlopCount",
     "count_torch_flops",
+    "ByteCount",
+    "count_torch_bytes",
     "sparse_linear_flops",
     "HardwareProfile",
     "detect_hardware",

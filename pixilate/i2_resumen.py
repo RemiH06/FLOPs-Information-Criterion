@@ -103,16 +103,26 @@ def jic(E, n_inf: float) -> None:
     print(f"B = {mid:.0f} J: μ = {sp.mu:.3e} nats/J, mejor único {sp.best_single.name}, brecha {sp.duality_gap:.2e}")
 
 
+def _clave(r) -> tuple:
+    if r["experimento"] == "e3":
+        return ("e3", int(r["batch"]), int(r["seq"]), r["mode"], r["backend"])
+    return ("bert", r["precision"], r["atencion"], int(r["lote"]))
+
+
 def datos_modelo(E) -> list[dict]:
-    """Una fila por configuración con bytes de ncu: E3 (todas bf16) y bert-mini (sesión 0)."""
-    bytes_ = {}
-    for ruta in glob.glob(str(R / "i2_bytes*.csv")):
+    """Una fila por configuración con bytes (ncu o analíticos): E3 (todas bf16) y bert-mini (sesión 0)."""
+    bytes_, ops = {}, {}
+    # Con contadores de ncu (i2_bytes.csv) se usan esos; si no, el modelo sin fusionar.
+    rutas = [R / "i2_bytes.csv"] if (R / "i2_bytes.csv").exists() else [R / "i2_bytes_analitico.csv"]
+    for ruta in (r for r in rutas if r.exists()):
         for r in leer(ruta):
-            dram = float(r["dram__bytes_read.sum"]) + float(r["dram__bytes_write.sum"])
-            if r["experimento"] == "e3":
-                bytes_[("e3", int(r["batch"]), int(r["seq"]), r["mode"], r["backend"])] = (dram, float(r["lts__t_bytes.sum"]))
+            if "bytes" in r:
+                dram = float(r["bytes"])
+                r["lts__t_bytes.sum"] = "0"
             else:
-                bytes_[("bert", r["precision"], r["atencion"], int(r["lote"]))] = (dram, float(r["lts__t_bytes.sum"]))
+                dram = float(r["dram__bytes_read.sum"]) + float(r["dram__bytes_write.sum"])
+            ops[_clave(r)] = float(r.get("ops") or 0)
+            bytes_[_clave(r)] = (dram, float(r["lts__t_bytes.sum"]))
     filas = []
     for ruta in sorted(glob.glob(str(R / "e3_20261207_193*_b*.csv"))):
         g = defaultdict(list)
@@ -121,7 +131,7 @@ def datos_modelo(E) -> list[dict]:
         for k, rs in g.items():
             if k in bytes_:
                 filas.append({"exp": "e3", "id": "/".join(map(str, k[1:])), "f16": int(rs[0]["flops"]), "f32": 0,
-                              "dram": bytes_[k][0], "l2": bytes_[k][1],
+                              "dram": bytes_[k][0], "l2": bytes_[k][1], "ops": ops.get(k, 0),
                               "e": st.mean(float(r["joules"]) for r in rs),
                               "din": st.mean(float(r["dynamic_joules"]) for r in rs),
                               "t": st.mean(float(r["seconds"]) for r in rs)})
@@ -130,7 +140,7 @@ def datos_modelo(E) -> list[dict]:
         if s == 0 and k in bytes_:
             f = v["flops"] * l
             filas.append({"exp": "bert", "id": f"{p}/{a}/b{l}", "f16": f if p != "fp32" else 0,
-                          "f32": f if p == "fp32" else 0, "dram": bytes_[k][0], "l2": bytes_[k][1],
+                          "f32": f if p == "fp32" else 0, "dram": bytes_[k][0], "l2": bytes_[k][1], "ops": ops.get(k, 0),
                           "e": v["joules_run"], "din": v["din_run"], "t": v["s_run"]})
     return filas
 
@@ -138,10 +148,13 @@ def datos_modelo(E) -> list[dict]:
 def ajuste(filas, cols, y) -> tuple[np.ndarray, np.ndarray]:
     X = np.array([[f[c] for c in cols] for f in filas], float)
     Y = np.array([f[y] for f in filas], float)
+    # Error relativo: las configuraciones van de 0.01 a 30 J; en absoluto las grandes
+    # dominarían y las de lote 1 no pesarían. Cada fila se divide entre su medición.
+    Xr, Yr = X / Y[:, None], np.ones_like(Y)
     # Escalar columnas para que NNLS no sufra con magnitudes de 1e9 a 1e13.
-    s = X.max(axis=0)
+    s = Xr.max(axis=0)
     s[s == 0] = 1
-    coef, _ = nnls(X / s, Y)
+    coef, _ = nnls(Xr / s, Yr)
     return coef / s, X @ (coef / s)
 
 
@@ -155,19 +168,23 @@ def modelo_fisico(E) -> None:
     mape = lambda a, b: float(np.mean(np.abs(a - b) / b))
     variantes = [
         ("din ~ F16 + F32 + DRAM", ["f16", "f32", "dram"], "din"),
+        ("din ~ F16 + F32 + DRAM + ops", ["f16", "f32", "dram", "ops"], "din"),
         ("din ~ F16 + F32 + L2", ["f16", "f32", "l2"], "din"),
         ("din ~ F16 + F32 (FIC)", ["f16", "f32"], "din"),
         ("total ~ F16 + F32 + DRAM + t", ["f16", "f32", "dram", "t"], "e"),
     ]
     for nombre, cols, y in variantes:
+        if not all(any(f[c] for f in filas) for c in cols):
+            continue  # p. ej. L2 sin ncu
         coef, pred = ajuste(filas, cols, y)
         Y = np.array([f[y] for f in filas])
         loo = []
         for i in range(len(filas)):
             c, _ = ajuste(filas[:i] + filas[i + 1:], cols, y)
             loo.append(sum(c[j] * filas[i][cols[j]] for j in range(len(cols))))
-        unidades = {"f16": "pJ/FLOP", "f32": "pJ/FLOP", "dram": "pJ/B", "l2": "pJ/B", "t": "W"}
-        txt = ", ".join(f"{c} {v * (1 if c == 't' else 1e12):.3g} {unidades[c]}" for c, v in zip(cols, coef))
+        unidades = {"f16": "pJ/FLOP", "f32": "pJ/FLOP", "dram": "pJ/B", "l2": "pJ/B", "t": "W", "ops": "µJ/op"}
+        esc = {"t": 1, "ops": 1e6}
+        txt = ", ".join(f"{c} {v * esc.get(c, 1e12):.3g} {unidades[c]}" for c, v in zip(cols, coef))
         print(f"{nombre:30} {txt}")
         print(f"{'':30} MAPE {mape(pred, Y):.1%} dentro, {mape(np.array(loo), Y):.1%} dejando uno fuera")
         for a, b in (("e3", "bert"), ("bert", "e3")):

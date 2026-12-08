@@ -147,10 +147,12 @@ m.joules, m.seconds, m.runs   # por ejecución
 ### Contar FLOPs
 
 ```python
-from jic import count_torch_flops, sparse_linear_flops
+from jic import count_torch_bytes, count_torch_flops, sparse_linear_flops
 
 count_torch_flops(modelo, x).total        # torch.utils.flop_counter.FlopCounterMode
 sparse_linear_flops(X_csr.nnz)            # 2·nnz: lineal sobre entradas dispersas (TF-IDF)
+b = count_torch_bytes(modelo, x)          # tráfico sin fusionar: cada operación lee entradas y escribe salida
+b.total, b.operations                     # bytes y operaciones (≈ lanzamientos de kernel) para el modelo físico
 ```
 
 ### Proponer un presupuesto desde el hardware
@@ -172,7 +174,7 @@ jic/
   joule_information_criterion.py  # la fórmula, la geometría y el dual (única fuente de verdad)
   risk.py                         # riesgo por ejemplo y AIC/n
   energy.py                       # medición de energía por NVML
-  flops.py                        # conteo de FLOPs nativo de PyTorch
+  flops.py                        # FLOPs nativos de PyTorch y bytes sin fusionar
   hardware.py                     # detección de hardware y presupuesto
   examples/
   tests/
