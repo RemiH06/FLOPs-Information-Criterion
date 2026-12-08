@@ -1,0 +1,2 @@
+modelo,n_resenas,tokens,joules,seconds,watts,method,p_idle,dynamic_joules
+0.5b,1000,201877,10186.242,77.65567523600475,131.17189399284482,counter,21.25415534606031,8535.736215030747
