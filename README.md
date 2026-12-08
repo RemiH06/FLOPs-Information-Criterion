@@ -45,8 +45,9 @@ La energía se mide, no se supone: dos modelos pueden tener los mismos FLOPs y g
 distinta energía (el caso de FlashAttention, que reduce el tráfico a memoria). Un
 criterio basado solo en FLOPs no lo distingue; JIC sí.
 
-Es un trabajo de tesis en curso. El detalle teórico (historia, auditoría, anclas,
-siguientes pasos) vive en [CLAUDE.md](CLAUDE.md).
+Es un trabajo de tesis en curso. El marco (historia de FIC a JIC, derivación desde MDL
+con recursos y resultados sobre la envolvente) está en [docs/i3_marco.md](docs/i3_marco.md),
+y una versión recorrible con gráficas en [concept.ipynb](concept.ipynb).
 
 ### De FIC a JIC
 
@@ -70,6 +71,7 @@ pip install -e .               # numpy y scipy
 pip install -e ".[energy]"     # psutil y nvidia-ml-py: medir energía en GPU NVIDIA
 pip install -e ".[torch]"      # torch: contar FLOPs
 pip install -e ".[dev]"        # pytest
+pip install -e ".[notebook]"   # plotly, kaleido y jupyter: concept.ipynb
 ```
 
 ---
@@ -204,6 +206,9 @@ jic/
   hardware.py                     # detección de hardware y presupuesto
   examples/
   tests/
+concept.ipynb                     # marco conceptual con datos sintéticos (sin GPU)
+concepto.py                       # datos y gráficas del notebook
+docs/                             # un texto por iteración: i1_e3, i2_ejecucion, i3_marco
 ```
 
 ```bash

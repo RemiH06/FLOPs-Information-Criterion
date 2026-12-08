@@ -6,3 +6,4 @@ steps.md
 data
 *.egg-info
 CLAUDE.md
+.ipynb_checkpoints
