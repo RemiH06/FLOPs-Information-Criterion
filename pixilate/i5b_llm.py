@@ -36,7 +36,8 @@ DTYPE = {"fp32": torch.float32, "bf16": torch.bfloat16}
 def cargar(modelo: str, dtype: str, device: str, adaptador: str | None = None):
     from transformers import AutoModelForCausalLM
 
-    m = AutoModelForCausalLM.from_pretrained(i5.MODELOS[modelo], dtype=DTYPE[dtype], attn_implementation="sdpa")
+    m = AutoModelForCausalLM.from_pretrained(i5.MODELOS[modelo], dtype=DTYPE[dtype], attn_implementation="sdpa",
+                                             device_map=device)  # directo al dispositivo: el WSL tiene poca RAM libre
     if adaptador:
         from peft import PeftModel
 
@@ -159,7 +160,8 @@ def main() -> None:
     r.add_argument("--n-chequeo", type=int, default=16)
     e = sub.add_parser("energia")
     e.add_argument("--modelos-gpu", nargs="*", default=list(i5.MODELOS))
-    e.add_argument("--cpu", nargs="*", default=["0.5b:fp32", "0.5b:bf16", "1.5b:fp32"], help="modelo:dtype en CPU")
+    # 1.5b:fp32 en CPU pide ~6 GB y el WSL de Pixilate tiene ~3 GB libres con los servicios hosteados.
+    e.add_argument("--cpu", nargs="*", default=["0.5b:fp32", "0.5b:bf16"], help="modelo:dtype en CPU")
     e.add_argument("--regimenes", nargs="+", default=["prefill", "decod1", "decod16"])
     e.add_argument("--reps", type=int, default=5)
     e.add_argument("--min-seconds", type=float, default=3.0)

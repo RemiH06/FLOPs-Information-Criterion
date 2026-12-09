@@ -1,0 +1,227 @@
+
+== 1. Condiciones de la sesión energia_20261209_0124 ==
+P_idle GPU 18.8 → 9.7 W; paquete del CPU 30.8 → 31.4 W
+edad máxima de la muestra del CPU: 105 ms; ventana CPU/GPU: {'min': 1.001, 'max': 1.009}
+
+== 2. r̂ en nats por token ==
+         candidato modelo adaptacion cuant   test    val
+1.5b-lora8000-fp32   1.5b   lora8000  fp32 3.0845 3.0006
+1.5b-lora8000-bf16   1.5b   lora8000  bf16 3.0849 3.0011
+1.5b-lora8000-int8   1.5b   lora8000  int8 3.0908 3.0064
+1.5b-lora1000-fp32   1.5b   lora1000  fp32 3.1023 3.0215
+1.5b-lora1000-bf16   1.5b   lora1000  bf16 3.1030 3.0218
+1.5b-lora1000-int8   1.5b   lora1000  int8 3.1071 3.0265
+ 1.5b-lora8000-nf4   1.5b   lora8000   nf4 3.1731 3.0911
+    1.5b-base-fp32   1.5b       base  fp32 3.1728 3.0953
+    1.5b-base-bf16   1.5b       base  bf16 3.1729 3.0954
+    1.5b-base-int8   1.5b       base  int8 3.1780 3.1004
+ 1.5b-lora1000-nf4   1.5b   lora1000   nf4 3.1893 3.1094
+     1.5b-base-nf4   1.5b       base   nf4 3.2626 3.1891
+0.5b-lora8000-fp32   0.5b   lora8000  fp32 3.3748 3.3019
+0.5b-lora8000-bf16   0.5b   lora8000  bf16 3.3753 3.3025
+0.5b-lora8000-int8   0.5b   lora8000  int8 3.3825 3.3101
+0.5b-lora1000-fp32   0.5b   lora1000  fp32 3.4066 3.3363
+0.5b-lora1000-bf16   0.5b   lora1000  bf16 3.4070 3.3371
+0.5b-lora1000-int8   0.5b   lora1000  int8 3.4153 3.3440
+    0.5b-base-fp32   0.5b       base  fp32 3.4855 3.4158
+    0.5b-base-bf16   0.5b       base  bf16 3.4858 3.4164
+    0.5b-base-int8   0.5b       base  int8 3.4936 3.4241
+ 0.5b-lora8000-nf4   0.5b   lora8000   nf4 3.5248 3.4534
+ 0.5b-lora1000-nf4   0.5b   lora1000   nf4 3.5558 3.4855
+     0.5b-base-nf4   0.5b       base   nf4 3.6409 3.5750
+
+== 3. Energía por token con GPU + CPU (J/token) ==
+dispositivo modelo cuant regimen    j_tok       cv  gpu_tok  cpu_tok   cv_cpu  frac_cpu  din_tok   cv_din  din_cpu_tok  w_gpu  w_cpu     s_tok  reps
+        cpu   0.5b  bf16  decod1    4.759  0.04739   0.5301    4.229  0.04513    0.8886    2.283  0.04818        2.529  9.725  77.33   0.05447     5
+        cpu   0.5b  bf16 decod16    1.803  0.02775   0.2013    1.601  0.02739    0.8883   0.8663  0.02704        0.959  9.748   77.5   0.02065     5
+        cpu   0.5b  bf16 prefill    0.877 0.006655  0.09792   0.7791 0.006503    0.8883   0.4213 0.007463       0.4664  9.743  77.47   0.01005     5
+        cpu   0.5b  fp32  decod1    9.874  0.06778    1.206    8.668  0.07164    0.8779    4.457   0.1171        4.951   10.1  72.43    0.1194     5
+        cpu   0.5b  fp32 decod16    1.351  0.06047   0.1721    1.179  0.06383    0.8726   0.5777    0.103       0.6484  10.09  69.02   0.01705     5
+        cpu   0.5b  fp32 prefill   0.1766   0.1006  0.02184   0.1548   0.1017    0.8763  0.07895   0.1309      0.08772  10.15  71.66   0.00215     5
+        gpu   0.5b  bf16  decod1    4.893  0.06592    1.644     3.25  0.07995    0.6641    2.861   0.0692        1.855  36.76  72.39   0.04477     4
+        gpu   0.5b  bf16 decod16   0.3477  0.08431   0.1288   0.2189  0.08309    0.6296   0.2088  0.09024       0.1236   42.2  71.44  0.003056     4
+        gpu   0.5b  bf16 prefill 0.009139  0.02334 0.006181 0.002958  0.04166    0.3236 0.007157  0.02888     0.001597  141.8  67.56  4.36e-05     4
+        gpu   0.5b  int8  decod1    21.96   0.0531    5.204    16.76  0.05439     0.763     11.7  0.05666         9.72  23.01  74.01    0.2262     5
+        gpu   0.5b  int8 decod16    1.534  0.08494    0.387    1.147   0.1053    0.7477   0.8014  0.09699       0.6445  24.04  70.85   0.01616     5
+        gpu   0.5b  int8 prefill  0.02444  0.08424  0.01386  0.01058   0.1672    0.4329  0.01724  0.09595      0.00564  87.74  66.34 0.0001582     5
+        gpu   0.5b   nf4  decod1    5.101   0.1168    2.029    3.073   0.1308    0.6023    2.732   0.1729        1.446  38.84  58.79   0.05215     5
+        gpu   0.5b   nf4 decod16   0.3419  0.07777    0.149   0.1929  0.09123    0.5643   0.1785   0.1148      0.08077  41.82  53.96  0.003596     5
+        gpu   0.5b   nf4 prefill 0.008615  0.03328 0.006347 0.002268  0.08056    0.2633 0.006553  0.04371    0.0008527  139.9  49.81 4.536e-05     5
+        gpu   1.5b  bf16  decod1    5.995  0.05243    3.107    2.888  0.08089    0.4818    3.603  0.04555        1.246  59.17  54.66   0.05265     5
+        gpu   1.5b  bf16 decod16   0.4139  0.08445   0.2254   0.1886   0.1513    0.4556   0.2661  0.09326      0.08712  69.63  57.89  0.003254     5
+        gpu   1.5b  bf16 prefill  0.02499  0.05113  0.01832 0.006665   0.1933    0.2667  0.01909  0.06653     0.002618  141.2  51.19 0.0001297     5
+        gpu   1.5b  int8  decod1    24.36  0.08794    6.856    17.51   0.1192    0.7186    12.26   0.1597        9.201  25.69  65.51    0.2669     5
+        gpu   1.5b  int8 decod16    1.724   0.1112   0.5546     1.17   0.1593    0.6784   0.8685   0.1932       0.5826  29.41  61.79   0.01887     5
+        gpu   1.5b  int8 prefill   0.0413  0.03606  0.02642  0.01488   0.1382    0.3602   0.0301  0.05786     0.007183  107.2  60.31 0.0002466     5
+        gpu   1.5b   nf4  decod1    7.395  0.08719    2.782    4.614   0.1018    0.6239    4.366  0.09045        2.534  41.79  68.94    0.0667     5
+        gpu   1.5b   nf4 decod16    0.559  0.02857   0.2385   0.3205  0.07777    0.5733   0.3543  0.03671         0.18  53.41  70.94   0.00451     5
+        gpu   1.5b   nf4 prefill  0.02779  0.01738  0.01916 0.008627  0.04539    0.3104  0.02165  0.02203     0.004411  141.9  63.62 0.0001351     5
+
+Candidatos en GPU: I5 (solo GPU, otra sesión) contra I5b
+modelo cuant regimen  j_tok_i5  gpu_tok    j_tok  gpu/i5  total/i5
+  0.5b  bf16  decod1     1.915    1.644    4.893  0.8583     2.555
+  0.5b  bf16 decod16    0.1329   0.1288   0.3477  0.9687     2.616
+  0.5b  bf16 prefill  0.006215 0.006181 0.009139  0.9946     1.471
+  0.5b  int8  decod1     4.884    5.204    21.96   1.066     4.497
+  0.5b  int8 decod16    0.3769    0.387    1.534   1.027      4.07
+  0.5b  int8 prefill   0.01287  0.01386  0.02444   1.077     1.899
+  0.5b   nf4  decod1     1.984    2.029    5.101   1.022     2.571
+  0.5b   nf4 decod16    0.1406    0.149   0.3419   1.059     2.431
+  0.5b   nf4 prefill  0.006456 0.006347 0.008615   0.983     1.334
+  1.5b  bf16  decod1     3.049    3.107    5.995   1.019     1.966
+  1.5b  bf16 decod16    0.2163   0.2254   0.4139   1.042     1.913
+  1.5b  bf16 prefill   0.01841  0.01832  0.02499   0.995     1.357
+  1.5b  int8  decod1     6.209    6.856    24.36   1.104     3.923
+  1.5b  int8 decod16    0.5196   0.5546    1.724   1.067     3.318
+  1.5b  int8 prefill   0.02568  0.02642   0.0413   1.029     1.608
+  1.5b   nf4  decod1      2.64    2.782    7.395   1.054     2.801
+  1.5b   nf4 decod16    0.2386   0.2385    0.559  0.9995     2.342
+  1.5b   nf4 prefill   0.01912  0.01916  0.02779   1.002     1.453
+
+== 4. Envolvente en decod1 (energía total) ==
+N_inf    0e+00  solo GPU (como I5): 1.5b-base-bf16@gpu (0 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+                GPU + CPU:          1.5b-base-bf16@gpu (0 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+N_inf    1e+03  solo GPU (como I5): 0.5b-base-bf16@gpu (1.64e+03 J), 1.5b-base-bf16@gpu (3.11e+03 J), 1.5b-lora1000-bf16@gpu (2.8e+04 J), 1.5b-lora8000-bf16@gpu (2.03e+05 J)
+                GPU + CPU:          0.5b-base-bf16@cpu (4.76e+03 J), 1.5b-base-bf16@gpu (5.99e+03 J), 1.5b-lora1000-bf16@gpu (3.09e+04 J), 1.5b-lora8000-bf16@gpu (2.06e+05 J)
+N_inf    1e+04  solo GPU (como I5): 0.5b-base-bf16@gpu (1.64e+04 J), 1.5b-base-bf16@gpu (3.11e+04 J), 1.5b-lora1000-bf16@gpu (5.59e+04 J), 1.5b-lora8000-bf16@gpu (2.31e+05 J)
+                GPU + CPU:          0.5b-base-bf16@cpu (4.76e+04 J), 1.5b-base-bf16@gpu (5.99e+04 J), 1.5b-lora1000-bf16@gpu (8.48e+04 J), 1.5b-lora8000-bf16@gpu (2.6e+05 J)
+N_inf    1e+05  solo GPU (como I5): 0.5b-base-bf16@gpu (1.64e+05 J), 0.5b-lora1000-bf16@gpu (1.75e+05 J), 1.5b-lora1000-bf16@gpu (3.36e+05 J), 1.5b-lora8000-bf16@gpu (5.11e+05 J)
+                GPU + CPU:          0.5b-base-bf16@cpu (4.76e+05 J), 0.5b-lora1000-bf16@cpu (4.86e+05 J), 1.5b-lora1000-bf16@gpu (6.24e+05 J), 1.5b-lora8000-bf16@gpu (8e+05 J)
+N_inf    1e+06  solo GPU (como I5): 0.5b-base-bf16@gpu (1.64e+06 J), 0.5b-lora1000-bf16@gpu (1.65e+06 J), 0.5b-lora8000-bf16@gpu (1.73e+06 J), 1.5b-lora1000-bf16@gpu (3.13e+06 J), 1.5b-lora8000-bf16@gpu (3.31e+06 J)
+                GPU + CPU:          0.5b-base-bf16@cpu (4.76e+06 J), 0.5b-lora1000-bf16@cpu (4.77e+06 J), 0.5b-lora8000-bf16@cpu (4.84e+06 J), 1.5b-lora1000-bf16@gpu (6.02e+06 J), 1.5b-lora8000-bf16@gpu (6.2e+06 J)
+N_inf    1e+07  solo GPU (como I5): 0.5b-base-bf16@gpu (1.64e+07 J), 0.5b-lora1000-bf16@gpu (1.64e+07 J), 0.5b-lora8000-bf16@gpu (1.65e+07 J), 1.5b-lora8000-bf16@gpu (3.13e+07 J)
+                GPU + CPU:          0.5b-base-bf16@cpu (4.76e+07 J), 0.5b-lora1000-bf16@cpu (4.76e+07 J), 0.5b-lora8000-bf16@cpu (4.77e+07 J), 1.5b-lora8000-bf16@gpu (6.02e+07 J)
+N_inf    1e+08  solo GPU (como I5): 0.5b-base-bf16@gpu (1.64e+08 J), 0.5b-lora1000-bf16@gpu (1.64e+08 J), 0.5b-lora8000-bf16@gpu (1.64e+08 J), 1.5b-lora8000-bf16@gpu (3.11e+08 J)
+                GPU + CPU:          0.5b-base-bf16@cpu (4.76e+08 J), 0.5b-lora1000-bf16@cpu (4.76e+08 J), 0.5b-lora8000-bf16@cpu (4.76e+08 J), 1.5b-lora8000-bf16@gpu (6e+08 J)
+
+== 5. CPU contra GPU en decod1 (energía total) ==
+  a) mismos pesos, el candidato más barato de cada dispositivo:
+     0.5b-base       CPU 0.5b-base-bf16@cpu       4.759 J/token r̂ 3.4164 | GPU 0.5b-base-bf16@gpu       4.893 J/token r̂ 3.4164 | CPU/GPU 0.972
+     0.5b-lora1000   CPU 0.5b-lora1000-bf16@cpu   4.759 J/token r̂ 3.3371 | GPU 0.5b-lora1000-bf16@gpu   4.893 J/token r̂ 3.3371 | CPU/GPU 0.972
+     0.5b-lora8000   CPU 0.5b-lora8000-bf16@cpu   4.759 J/token r̂ 3.3025 | GPU 0.5b-lora8000-bf16@gpu   4.893 J/token r̂ 3.3025 | CPU/GPU 0.972
+  b) candidatos de CPU en la envolvente conjunta:
+     N_inf    0e+00: ninguno
+     N_inf    1e+03: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU)
+     N_inf    1e+04: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU)
+     N_inf    1e+05: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU), 0.5b-lora1000-bf16@cpu (Δr̂ +3.4e-01 contra el mejor de GPU)
+     N_inf    1e+06: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU), 0.5b-lora1000-bf16@cpu (Δr̂ +3.4e-01 contra el mejor de GPU), 0.5b-lora8000-bf16@cpu (Δr̂ +3.0e-01 contra el mejor de GPU)
+     N_inf    1e+07: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU), 0.5b-lora1000-bf16@cpu (Δr̂ +3.4e-01 contra el mejor de GPU), 0.5b-lora8000-bf16@cpu (Δr̂ +3.0e-01 contra el mejor de GPU)
+     N_inf    1e+08: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU), 0.5b-lora1000-bf16@cpu (Δr̂ +3.4e-01 contra el mejor de GPU), 0.5b-lora8000-bf16@cpu (Δr̂ +3.0e-01 contra el mejor de GPU)
+  c) cruces (N_inf en que empatan; '—' si no hay N_inf > 0):
+     0.5b-base-bf16@cpu       vs 1.5b-base-bf16@gpu       costo        —  JIC(μ de N=1e+05) 1.14e+05
+     0.5b-base-bf16@cpu       vs 1.5b-lora1000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 1.2e+05
+     0.5b-base-bf16@cpu       vs 1.5b-lora8000-bf16@gpu   costo        —  JIC(μ de N=1e+05) —
+     0.5b-lora1000-bf16@cpu   vs 1.5b-base-bf16@gpu       costo 8.24e+03  JIC(μ de N=1e+05) 9.4e+04
+     0.5b-lora1000-bf16@cpu   vs 1.5b-lora1000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 1e+05
+     0.5b-lora1000-bf16@cpu   vs 1.5b-lora8000-bf16@gpu   costo        —  JIC(μ de N=1e+05) —
+     0.5b-lora8000-bf16@cpu   vs 1.5b-base-bf16@gpu       costo 6.68e+04  JIC(μ de N=1e+05) 1.4e+05
+     0.5b-lora8000-bf16@cpu   vs 1.5b-lora1000-bf16@gpu   costo 4.67e+04  JIC(μ de N=1e+05) 1.46e+05
+     0.5b-lora8000-bf16@cpu   vs 1.5b-lora8000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 1.19e+04
+  d) ruta con B = 5.372e+05 J:
+              0 < N_inf ≤   5.62e+04: 1.5b-lora8000-bf16@gpu (r̂ 3.0011)
+       5.62e+04 < N_inf ≤   8.55e+04: 1.5b-lora1000-bf16@gpu (r̂ 3.0218)
+       8.55e+04 < N_inf ≤   8.96e+04: 1.5b-base-bf16@gpu (r̂ 3.0954)
+       8.96e+04 < N_inf ≤   9.55e+04: 0.5b-lora8000-bf16@cpu (r̂ 3.3025)
+       9.55e+04 < N_inf ≤   1.11e+05: 0.5b-lora1000-bf16@cpu (r̂ 3.3371)
+       1.11e+05 < N_inf ≤   1.13e+05: 0.5b-base-bf16@cpu (r̂ 3.4164)
+     N_inf 1e+05: μ = 2.28e-06, único 0.5b-lora1000-bf16@cpu, mezcla [0.5b-lora1000-bf16@cpu 0.63, 1.5b-lora1000-bf16@gpu 0.37], brecha 0.1166
+
+== 4. Envolvente en decod16 (energía total) ==
+N_inf    0e+00  solo GPU (como I5): 1.5b-base-bf16@gpu (0 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+                GPU + CPU:          1.5b-base-bf16@gpu (0 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+N_inf    1e+03  solo GPU (como I5): 0.5b-base-bf16@gpu (129 J), 1.5b-base-bf16@gpu (225 J), 1.5b-lora1000-bf16@gpu (2.51e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (342 J), 0.5b-base-bf16@gpu (348 J), 1.5b-base-bf16@gpu (414 J), 1.5b-lora1000-bf16@gpu (2.53e+04 J), 1.5b-lora8000-bf16@gpu (2.01e+05 J)
+N_inf    1e+04  solo GPU (como I5): 0.5b-base-bf16@gpu (1.29e+03 J), 1.5b-base-bf16@gpu (2.25e+03 J), 1.5b-lora1000-bf16@gpu (2.71e+04 J), 1.5b-lora8000-bf16@gpu (2.02e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (3.42e+03 J), 0.5b-base-bf16@gpu (3.48e+03 J), 1.5b-base-bf16@gpu (4.14e+03 J), 1.5b-lora1000-bf16@gpu (2.9e+04 J), 1.5b-lora8000-bf16@gpu (2.04e+05 J)
+N_inf    1e+05  solo GPU (como I5): 0.5b-base-bf16@gpu (1.29e+04 J), 1.5b-base-bf16@gpu (2.25e+04 J), 1.5b-lora1000-bf16@gpu (4.74e+04 J), 1.5b-lora8000-bf16@gpu (2.23e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (3.42e+04 J), 0.5b-base-bf16@gpu (3.48e+04 J), 1.5b-base-bf16@gpu (4.14e+04 J), 1.5b-lora1000-bf16@gpu (6.63e+04 J), 1.5b-lora8000-bf16@gpu (2.41e+05 J)
+N_inf    1e+06  solo GPU (como I5): 0.5b-base-bf16@gpu (1.29e+05 J), 0.5b-lora1000-bf16@gpu (1.39e+05 J), 1.5b-lora1000-bf16@gpu (2.5e+05 J), 1.5b-lora8000-bf16@gpu (4.25e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (3.42e+05 J), 0.5b-base-bf16@gpu (3.48e+05 J), 0.5b-lora1000-bf16@gpu (3.58e+05 J), 1.5b-base-bf16@gpu (4.14e+05 J), 1.5b-lora1000-bf16@gpu (4.39e+05 J), 1.5b-lora8000-bf16@gpu (6.14e+05 J)
+N_inf    1e+07  solo GPU (como I5): 0.5b-base-bf16@gpu (1.29e+06 J), 0.5b-lora1000-bf16@gpu (1.3e+06 J), 0.5b-lora8000-bf16@gpu (1.37e+06 J), 1.5b-lora1000-bf16@gpu (2.28e+06 J), 1.5b-lora8000-bf16@gpu (2.45e+06 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (3.42e+06 J), 0.5b-lora1000-nf4@gpu (3.43e+06 J), 0.5b-lora1000-bf16@gpu (3.49e+06 J), 0.5b-lora8000-bf16@gpu (3.56e+06 J), 1.5b-lora1000-bf16@gpu (4.16e+06 J), 1.5b-lora8000-bf16@gpu (4.34e+06 J)
+N_inf    1e+08  solo GPU (como I5): 0.5b-base-bf16@gpu (1.29e+07 J), 0.5b-lora1000-bf16@gpu (1.29e+07 J), 0.5b-lora8000-bf16@gpu (1.3e+07 J), 1.5b-lora8000-bf16@gpu (2.27e+07 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (3.42e+07 J), 0.5b-lora1000-nf4@gpu (3.42e+07 J), 0.5b-lora8000-nf4@gpu (3.43e+07 J), 0.5b-lora8000-bf16@gpu (3.49e+07 J), 1.5b-lora8000-bf16@gpu (4.16e+07 J)
+
+== 5. CPU contra GPU en decod16 (energía total) ==
+  a) mismos pesos, el candidato más barato de cada dispositivo:
+     0.5b-base       CPU 0.5b-base-fp32@cpu       1.351 J/token r̂ 3.4158 | GPU 0.5b-base-nf4@gpu        0.3419 J/token r̂ 3.5750 | CPU/GPU 3.95
+     0.5b-lora1000   CPU 0.5b-lora1000-fp32@cpu   1.351 J/token r̂ 3.3363 | GPU 0.5b-lora1000-nf4@gpu    0.3419 J/token r̂ 3.4855 | CPU/GPU 3.95
+     0.5b-lora8000   CPU 0.5b-lora8000-fp32@cpu   1.351 J/token r̂ 3.3019 | GPU 0.5b-lora8000-nf4@gpu    0.3419 J/token r̂ 3.4534 | CPU/GPU 3.95
+  b) candidatos de CPU en la envolvente conjunta:
+     N_inf    0e+00: ninguno
+     N_inf    1e+03: ninguno
+     N_inf    1e+04: ninguno
+     N_inf    1e+05: ninguno
+     N_inf    1e+06: ninguno
+     N_inf    1e+07: ninguno
+     N_inf    1e+08: ninguno
+  c) cruces (N_inf en que empatan; '—' si no hay N_inf > 0):
+     0.5b-base-fp32@cpu       vs 0.5b-base-bf16@gpu       costo        —  JIC(μ de N=1e+06) 5.29e+03
+     0.5b-base-fp32@cpu       vs 0.5b-lora1000-bf16@gpu   costo 1.02e+04  JIC(μ de N=1e+06) —
+     0.5b-base-fp32@cpu       vs 0.5b-lora8000-bf16@gpu   costo 8.23e+04  JIC(μ de N=1e+06) —
+     0.5b-base-fp32@cpu       vs 0.5b-base-nf4@gpu        costo        —  JIC(μ de N=1e+06) 1.33e+06
+     0.5b-base-fp32@cpu       vs 0.5b-lora1000-nf4@gpu    costo 1.01e+04  JIC(μ de N=1e+06) 5.93e+05
+     0.5b-base-fp32@cpu       vs 0.5b-lora8000-nf4@gpu    costo 8.18e+04  JIC(μ de N=1e+06) 3.96e+05
+     0.5b-base-fp32@cpu       vs 1.5b-base-bf16@gpu       costo        —  JIC(μ de N=1e+06) —
+     0.5b-base-fp32@cpu       vs 1.5b-lora1000-bf16@gpu   costo 2.65e+04  JIC(μ de N=1e+06) —
+     0.5b-base-fp32@cpu       vs 1.5b-lora8000-bf16@gpu   costo 2.14e+05  JIC(μ de N=1e+06) —
+  d) ruta con B = 5.372e+05 J:
+              0 < N_inf ≤   8.14e+05: 1.5b-lora8000-bf16@gpu (r̂ 3.0011)
+       8.14e+05 < N_inf ≤   1.24e+06: 1.5b-lora1000-bf16@gpu (r̂ 3.0218)
+       1.24e+06 < N_inf ≤    1.3e+06: 1.5b-base-bf16@gpu (r̂ 3.0954)
+        1.3e+06 < N_inf ≤   1.31e+06: 0.5b-lora8000-bf16@gpu (r̂ 3.3025)
+       1.31e+06 < N_inf ≤   1.52e+06: 0.5b-lora1000-bf16@gpu (r̂ 3.3371)
+       1.52e+06 < N_inf ≤   1.55e+06: 0.5b-base-bf16@gpu (r̂ 3.4164)
+       1.55e+06 < N_inf ≤   1.57e+06: 0.5b-base-nf4@gpu (r̂ 3.5750)
+     N_inf 1e+05: μ = 0, único 1.5b-lora8000-bf16@gpu, mezcla [1.5b-lora8000-bf16@gpu 1.00], brecha 0.0000
+     N_inf 1e+06: μ = 1.18e-07, único 1.5b-lora1000-bf16@gpu, mezcla [1.5b-lora1000-bf16@gpu 0.44, 1.5b-lora8000-bf16@gpu 0.56], brecha 0.0116
+
+== 4. Envolvente en prefill (energía total) ==
+N_inf    0e+00  solo GPU (como I5): 1.5b-base-bf16@gpu (0 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+                GPU + CPU:          1.5b-base-bf16@gpu (0 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+N_inf    1e+03  solo GPU (como I5): 0.5b-base-bf16@gpu (6.18 J), 1.5b-base-bf16@gpu (18.3 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (8.61 J), 0.5b-base-bf16@gpu (9.14 J), 1.5b-base-bf16@gpu (25 J), 1.5b-lora1000-bf16@gpu (2.49e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+N_inf    1e+04  solo GPU (como I5): 0.5b-base-bf16@gpu (61.8 J), 1.5b-base-bf16@gpu (183 J), 1.5b-lora1000-bf16@gpu (2.5e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (86.1 J), 0.5b-base-bf16@gpu (91.4 J), 1.5b-base-bf16@gpu (250 J), 1.5b-lora1000-bf16@gpu (2.51e+04 J), 1.5b-lora8000-bf16@gpu (2e+05 J)
+N_inf    1e+05  solo GPU (como I5): 0.5b-base-bf16@gpu (618 J), 1.5b-base-bf16@gpu (1.83e+03 J), 1.5b-lora1000-bf16@gpu (2.67e+04 J), 1.5b-lora8000-bf16@gpu (2.02e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (861 J), 0.5b-base-bf16@gpu (914 J), 1.5b-base-bf16@gpu (2.5e+03 J), 1.5b-lora1000-bf16@gpu (2.74e+04 J), 1.5b-lora8000-bf16@gpu (2.03e+05 J)
+N_inf    1e+06  solo GPU (como I5): 0.5b-base-bf16@gpu (6.18e+03 J), 1.5b-base-bf16@gpu (1.83e+04 J), 1.5b-lora1000-bf16@gpu (4.32e+04 J), 1.5b-lora8000-bf16@gpu (2.18e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (8.61e+03 J), 0.5b-base-bf16@gpu (9.14e+03 J), 1.5b-base-bf16@gpu (2.5e+04 J), 1.5b-lora1000-bf16@gpu (4.98e+04 J), 1.5b-lora8000-bf16@gpu (2.25e+05 J)
+N_inf    1e+07  solo GPU (como I5): 0.5b-base-bf16@gpu (6.18e+04 J), 0.5b-lora1000-bf16@gpu (7.2e+04 J), 1.5b-lora1000-bf16@gpu (2.08e+05 J), 1.5b-lora8000-bf16@gpu (3.83e+05 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (8.61e+04 J), 0.5b-base-bf16@gpu (9.14e+04 J), 0.5b-lora1000-bf16@gpu (1.02e+05 J), 1.5b-lora1000-bf16@gpu (2.75e+05 J), 1.5b-lora8000-bf16@gpu (4.5e+05 J)
+N_inf    1e+08  solo GPU (como I5): 0.5b-base-bf16@gpu (6.18e+05 J), 0.5b-lora1000-bf16@gpu (6.28e+05 J), 0.5b-lora8000-bf16@gpu (7.01e+05 J), 1.5b-lora1000-bf16@gpu (1.86e+06 J), 1.5b-lora8000-bf16@gpu (2.03e+06 J)
+                GPU + CPU:          0.5b-base-nf4@gpu (8.61e+05 J), 0.5b-lora1000-nf4@gpu (8.72e+05 J), 0.5b-lora1000-bf16@gpu (9.24e+05 J), 0.5b-lora8000-bf16@gpu (9.96e+05 J), 1.5b-lora1000-bf16@gpu (2.52e+06 J), 1.5b-lora8000-bf16@gpu (2.7e+06 J)
+
+== 5. CPU contra GPU en prefill (energía total) ==
+  a) mismos pesos, el candidato más barato de cada dispositivo:
+     0.5b-base       CPU 0.5b-base-fp32@cpu       0.1766 J/token r̂ 3.4158 | GPU 0.5b-base-nf4@gpu        0.008615 J/token r̂ 3.5750 | CPU/GPU 20.5
+     0.5b-lora1000   CPU 0.5b-lora1000-fp32@cpu   0.1766 J/token r̂ 3.3363 | GPU 0.5b-lora1000-nf4@gpu    0.008615 J/token r̂ 3.4855 | CPU/GPU 20.5
+     0.5b-lora8000   CPU 0.5b-lora8000-fp32@cpu   0.1766 J/token r̂ 3.3019 | GPU 0.5b-lora8000-nf4@gpu    0.008615 J/token r̂ 3.4534 | CPU/GPU 20.5
+  b) candidatos de CPU en la envolvente conjunta:
+     N_inf    0e+00: ninguno
+     N_inf    1e+03: ninguno
+     N_inf    1e+04: ninguno
+     N_inf    1e+05: ninguno
+     N_inf    1e+06: ninguno
+     N_inf    1e+07: ninguno
+     N_inf    1e+08: ninguno
+  c) cruces (N_inf en que empatan; '—' si no hay N_inf > 0):
+     0.5b-base-fp32@cpu       vs 0.5b-base-bf16@gpu       costo        —  
+     0.5b-base-fp32@cpu       vs 0.5b-lora1000-bf16@gpu   costo 6.08e+04  
+     0.5b-base-fp32@cpu       vs 0.5b-lora8000-bf16@gpu   costo 4.93e+05  
+     0.5b-base-fp32@cpu       vs 0.5b-base-nf4@gpu        costo        —  
+     0.5b-base-fp32@cpu       vs 0.5b-lora1000-nf4@gpu    costo 6.06e+04  
+     0.5b-base-fp32@cpu       vs 1.5b-base-bf16@gpu       costo        —  
+     0.5b-base-fp32@cpu       vs 1.5b-lora1000-bf16@gpu   costo 1.64e+05  
+     0.5b-base-fp32@cpu       vs 1.5b-lora8000-bf16@gpu   costo 1.32e+06  
+  d) ruta con B = 5.372e+05 J:
+              0 < N_inf ≤   1.35e+07: 1.5b-lora8000-bf16@gpu (r̂ 3.0011)
+       1.35e+07 < N_inf ≤   2.05e+07: 1.5b-lora1000-bf16@gpu (r̂ 3.0218)
+       2.05e+07 < N_inf ≤   2.15e+07: 1.5b-base-bf16@gpu (r̂ 3.0954)
+       2.15e+07 < N_inf ≤   4.97e+07: 0.5b-lora8000-bf16@gpu (r̂ 3.3025)
+       4.97e+07 < N_inf ≤   5.77e+07: 0.5b-lora1000-bf16@gpu (r̂ 3.3371)
+       5.77e+07 < N_inf ≤   5.88e+07: 0.5b-base-bf16@gpu (r̂ 3.4164)
+       5.88e+07 < N_inf ≤   6.12e+07: 0.5b-lora1000-nf4@gpu (r̂ 3.4855)
+       6.12e+07 < N_inf ≤   6.24e+07: 0.5b-base-nf4@gpu (r̂ 3.5750)
+     N_inf 1e+05: μ = 0, único 1.5b-lora8000-bf16@gpu, mezcla [1.5b-lora8000-bf16@gpu 1.00], brecha 0.0000
+     N_inf 1e+06: μ = 0, único 1.5b-lora8000-bf16@gpu, mezcla [1.5b-lora8000-bf16@gpu 1.00], brecha 0.0000
