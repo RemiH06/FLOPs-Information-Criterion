@@ -66,8 +66,8 @@ def tokenizador(modelo: str):
     return tok
 
 
-def lote_tokens(tok, textos_: list[str]) -> dict[str, torch.Tensor]:
-    return tok(textos_, truncation=True, max_length=MAX_LEN, padding=True, return_tensors="pt").to("cuda")
+def lote_tokens(tok, textos_: list[str], device: str = "cuda") -> dict[str, torch.Tensor]:
+    return tok(textos_, truncation=True, max_length=MAX_LEN, padding=True, return_tensors="pt").to(device)
 
 
 def cargar(modelo: str, cuant: str, adaptador: str | None, atn: str = "sdpa"):
@@ -179,11 +179,11 @@ def paso_en_trozos(m, X, micro: int) -> torch.Tensor:
 
 
 @torch.inference_mode()
-def nll_por_resena(m, tok, resenas: list[str], lote: int = 4) -> tuple[np.ndarray, np.ndarray]:
+def nll_por_resena(m, tok, resenas: list[str], lote: int = 4, device: str = "cuda") -> tuple[np.ndarray, np.ndarray]:
     """Suma de -log p de cada token (sin el primero) y cuántos tokens tuvo cada reseña."""
     sumas, cuentas = [], []
     for i in range(0, len(resenas), lote):
-        X = lote_tokens(tok, resenas[i:i + lote])
+        X = lote_tokens(tok, resenas[i:i + lote], device)
         z = m(**X).logits[:, :-1].float()
         y = X["input_ids"][:, 1:]
         mask = X["attention_mask"][:, 1:].bool()
@@ -225,11 +225,11 @@ def riesgo(args) -> None:
 # Energía por token
 
 
-def tareas(m, tok, t) -> dict[str, tuple]:
+def tareas(m, tok, t, device: str = "cuda") -> dict[str, tuple]:
     """Régimen → (función, tokens que cuenta). Prefill sin logits por posición, como en servicio."""
     largas = [r for r in t.val[N_EVAL:N_EVAL + 200] if len(tok(r)["input_ids"]) >= MAX_LEN]
-    Xp = lote_tokens(tok, largas[:8])
-    ids = tok(largas[:16], truncation=True, max_length=PROMPT, return_tensors="pt").to("cuda")
+    Xp = lote_tokens(tok, largas[:8], device)
+    ids = tok(largas[:16], truncation=True, max_length=PROMPT, return_tensors="pt").to(device)
 
     @torch.inference_mode()
     def prefill():
