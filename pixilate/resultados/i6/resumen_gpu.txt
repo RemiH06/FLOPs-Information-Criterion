@@ -1,0 +1,104 @@
+== 1. Corridas ==
+         corrida   N_M   D_M             flops  gpu_kJ  cpu_kJ  din_kJ  gflop_j     min  r_val  r_preq   D/N  cpu/gpu
+ L4-d128-h2-D25M  0.80  25.0   297003430969344     9.7     4.1     9.0  30.5327  1.2853 2.4185  3.0683  31.0     0.42
+ L6-d192-h3-D25M  2.66  25.0   677462371467264    18.2     8.4    16.7  37.2291  2.2359 2.3753  3.1555   9.0     0.46
+ L4-d128-h2-D75M  0.80  75.0   891789829472256    30.0    15.5    27.3  29.7451  3.8339 2.0900  2.4479  93.0     0.52
+ L8-d256-h4-D25M  6.23  25.0  1325469857218560    29.6    13.8    27.2  44.7839  3.4986 2.3038  3.0946   4.0     0.46
+ L6-d192-h3-D75M  2.66  75.0  2034165230862336    55.0    24.8    50.4  36.9572  6.7098 1.9413  2.3866  28.0     0.45
+L4-d128-h2-D200M  0.80 200.0  2378755825729536    80.6    41.1    73.5  29.5122 10.2359 1.9707  2.1826 249.0     0.51
+ L8-d384-h6-D25M 14.16  25.0  2709849485869056    47.0    19.8    43.3  57.6082  5.3444 2.2610  3.0550   2.0     0.42
+ L8-d256-h4-D75M  6.23  75.0  3979888495165440    89.4    41.2    82.1  44.5000 10.4867 1.8493  2.3102  12.0     0.46
+ L8-d512-h8-D25M 25.31  25.0  4575325581213696    66.7    28.9    61.3  68.6299  7.6959 2.1678  2.9348   1.0     0.43
+L6-d192-h3-D200M  2.66 200.0  5425922379350016   145.7    70.7   134.1  37.2288 17.8953 1.7664  1.9993  75.0     0.48
+ L8-d384-h6-D75M 14.16  75.0  8136660923449344   141.3    60.5   131.1  57.5662 16.0233 1.7894  2.2623   5.0     0.43
+L8-d256-h4-D200M  6.23 200.0 10615935090032640   238.5    91.1   220.4  44.5201 27.9372 1.6487  1.8936  32.0     0.38
+ L8-d512-h8-D75M 25.31  75.0 13737985472200704   201.4    64.5   186.4  68.2201 23.0782 1.7310  2.1843   3.0     0.32
+L8-d384-h6-D200M 14.16 200.0 21703689517400064   377.8   131.1   350.2  57.4547 42.7648 1.5774  1.8328  14.0     0.35
+L8-d512-h8-D200M 25.31 200.0 36644635199668224   535.0   181.8   495.9  68.5005 61.6158 1.5328  1.7919   8.0     0.34
+P_idle de GPU: 9.8 a 11.6 W
+
+== 2. Ley de escala con r̂ de validación ==
+r̂(N, D) = 0.554 + 4.63/N^0.102 + 1.32e+05/D^0.706
+en muestra: error máx 0.0847 nats, RMSE 0.0347
+dejando una fuera: error medio 0.0373, máx 0.1565 nats
+extrapolación a L8-d512-h8-D200M (sin ella): predicho 1.5661, medido 1.5328
+con costo ∝ N·D: N* ∝ C^0.87, D* ∝ C^0.13 (Chinchilla: ~0.5 y 0.5)
+         corrida  r_val  ajuste    loo  err_loo
+ L4-d128-h2-D25M 2.4185  2.5032 2.5750   0.1565
+ L6-d192-h3-D25M 2.3753  2.3701 2.3679  -0.0075
+ L4-d128-h2-D75M 2.0900  2.0781 2.0682  -0.0218
+ L8-d256-h4-D25M 2.3038  2.2847 2.2772  -0.0266
+ L6-d192-h3-D75M 1.9413  1.9451 1.9467   0.0053
+L4-d128-h2-D200M 1.9707  1.8971 1.8492  -0.1215
+ L8-d384-h6-D25M 2.2610  2.2091 2.1925  -0.0684
+ L8-d256-h4-D75M 1.8493  1.8596 1.8637   0.0144
+ L8-d512-h8-D25M 2.1678  2.1593 2.1538  -0.0140
+L6-d192-h3-D200M 1.7664  1.7641 1.7631  -0.0033
+ L8-d384-h6-D75M 1.7894  1.7840 1.7823  -0.0071
+L8-d256-h4-D200M 1.6487  1.6786 1.6895   0.0407
+ L8-d512-h8-D75M 1.7310  1.7342 1.7363   0.0053
+L8-d384-h6-D200M 1.5774  1.6030 1.6112   0.0338
+L8-d512-h8-D200M 1.5328  1.5532 1.5661   0.0333
+
+== 3. Modelo de E_train ==
+e_gpu       flops        MAPE  25.6 % (dejando una fuera  27.3 %)  19.38 pJ/FLOP
+e_gpu       flops+pasos  MAPE   2.0 % (dejando una fuera   2.4 %)  12.15 pJ/FLOP, 2.145 J por paso·capa
+e_dinamica  flops        MAPE  25.2 % (dejando una fuera  27.0 %)  17.89 pJ/FLOP
+e_dinamica  flops+pasos  MAPE   2.1 % (dejando una fuera   2.5 %)  11.29 pJ/FLOP, 1.947 J por paso·capa
+e_total     flops        MAPE  27.9 % (dejando una fuera  29.9 %)  26.93 pJ/FLOP
+e_total     flops+pasos  MAPE   3.1 % (dejando una fuera   3.6 %)  15.98 pJ/FLOP, 3.386 J por paso·capa
+
+== 4. r̂ de validación contra r̂ precuencial ==
+r̂_preq − r̂_val: 0.212 a 0.794 nats/token (mayor con menos tokens)
+Spearman entre rangos: 0.946
+  D = 25M: mejor por val L8-d512-h8-D25M, por preq L8-d512-h8-D25M
+  D = 75M: mejor por val L8-d512-h8-D75M, por preq L8-d512-h8-D75M
+  D = 200M: mejor por val L8-d512-h8-D200M, por preq L8-d512-h8-D200M
+envolvente con val:  ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+envolvente con preq: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+
+== 5. JIC sobre las 15 corridas (N_inf = 0) ==
+envolvente en Joules (e_gpu): ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+envolvente en FLOPs:          ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+solo en una: ['L8-d256-h4-D75M']
+orden por costo idéntico en J y en FLOPs: False
+
+intervalos de μ (nats/token por kJ):
+  L4-d128-h2-D25M        0.01622 a       inf
+  L4-d128-h2-D75M        0.00593 a   0.01622
+  L6-d192-h3-D75M        0.00268 a   0.00593
+  L8-d256-h4-D75M        0.00147 a   0.00268
+  L6-d192-h3-D200M       0.00127 a   0.00147
+  L8-d256-h4-D200M       0.00051 a   0.00127
+  L8-d384-h6-D200M       0.00028 a   0.00051
+  L8-d512-h8-D200M       0.00000 a   0.00028
+
+precio sombra:
+  B = 2e+04 J: μ = 0.01622 nats/kJ, único L6-d192-h3-D25M (r̂ 2.3753), LP 2.2519 [L4-d128-h2-D25M 0.49, L4-d128-h2-D75M 0.51], brecha 0.1235
+  B = 5e+04 J: μ = 0.00593 nats/kJ, único L4-d128-h2-D75M (r̂ 2.0900), LP 1.9712 [L4-d128-h2-D75M 0.20, L6-d192-h3-D75M 0.80], brecha 0.1187
+  B = 1e+05 J: μ = 0.00147 nats/kJ, único L8-d256-h4-D75M (r̂ 1.8493), LP 1.8337 [L8-d256-h4-D75M 0.81, L6-d192-h3-D200M 0.19], brecha 0.0156
+  B = 2e+05 J: μ = 0.00127 nats/kJ, único L6-d192-h3-D200M (r̂ 1.7664), LP 1.6975 [L6-d192-h3-D200M 0.41, L8-d256-h4-D200M 0.59], brecha 0.0688
+  B = 4e+05 J: μ = 0.00028 nats/kJ, único L8-d384-h6-D200M (r̂ 1.5774), LP 1.5711 [L8-d384-h6-D200M 0.86, L8-d512-h8-D200M 0.14], brecha 0.0063
+  B = 7e+05 J: μ = 0.00000 nats/kJ, único L8-d512-h8-D200M (r̂ 1.5328), LP 1.5328 [L8-d512-h8-D200M 1.00], brecha 0.0000
+
+== 6a. Elección sin entrenar: cada corrida predicha dejándola fuera ==
+envolvente medida:   ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+envolvente predicha: ['L4-d128-h2-D25M', 'L6-d192-h3-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+  B_J           medido  r_med         predicho  r_real_pred  cabe  arrepentimiento
+2e+04  L6-d192-h3-D25M 2.3753  L6-d192-h3-D25M       2.3753  True           0.0000
+5e+04  L4-d128-h2-D75M 2.0900  L4-d128-h2-D75M       2.0900  True           0.0000
+1e+05  L8-d256-h4-D75M 1.8493 L4-d128-h2-D200M       1.9707  True           0.1214
+2e+05 L6-d192-h3-D200M 1.7664 L6-d192-h3-D200M       1.7664  True           0.0000
+4e+05 L8-d384-h6-D200M 1.5774 L8-d384-h6-D200M       1.5774  True           0.0000
+7e+05 L8-d512-h8-D200M 1.5328 L8-d512-h8-D200M       1.5328  True           0.0000
+coinciden 5 de 6; arrepentimiento = r̂ real de lo predicho − r̂ de lo medido
+
+== 6b. Óptimo continuo en D por tamaño (qué entrenar después) ==
+  B_J predicho  D_pred_M  D/N  r_pred           medido  r_medido
+2e+04  L4-d128      49.2 61.2  2.2035  L6-d192-h3-D25M    2.3753
+5e+04  L6-d192      69.2 26.1  1.9661  L4-d128-h2-D75M    2.0900
+1e+05  L6-d192     138.4 52.1  1.8178  L8-d256-h4-D75M    1.8493
+2e+05  L8-d256     171.1 27.5  1.6997 L6-d192-h3-D200M    1.7664
+4e+05  L8-d384     217.1 15.3  1.5928 L8-d384-h6-D200M    1.5774
+7e+05  L8-d512     254.5 10.1  1.5249 L8-d512-h8-D200M    1.5328
+predicho: el tamaño de menor r̂ predicho entrenado con todo B; medido: el mejor de las 15 que cabe.
