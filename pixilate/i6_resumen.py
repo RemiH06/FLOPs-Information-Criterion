@@ -219,15 +219,110 @@ def seccion_prediccion(c: pd.DataFrame, t: np.ndarray, k: np.ndarray, costo: str
     print("predicho: el tamaño de menor r̂ predicho entrenado con todo B; medido: el mejor de las 15 que cabe.")
 
 
+# --- 7. fase (b): e_inf, GQA y JIC con N_inf ---------------------------------------------
+
+I2_COEF = (6.0e-12, 517e-12, 1.7e-3)   # bf16 J/FLOP, J/B, J/op de I2 (54 configuraciones, solo GPU)
+
+
+def inferencia(carpeta: Path) -> pd.DataFrame | None:
+    archivos = sorted(carpeta.glob("inferencia_*.csv"))
+    if not archivos:
+        return None
+    e = pd.read_csv(archivos[-1])
+    e["total"] = e["joules_gpu"] + e["joules_cpu"].fillna(0)
+    e["din"] = e["dynamic_gpu"] + e["dynamic_cpu"].fillna(0)
+    g = e.groupby(["corrida", "capas", "d", "cabezas", "kv", "regimen"])
+    t = g.agg(tokens=("tokens", "first"), flops=("flops", "first"), bytes=("bytes", "first"), ops=("ops", "first"),
+              mem=("mem_pico_gb", "first"), gpu=("joules_gpu", "mean"), total=("total", "mean"), din=("din", "mean"),
+              cv=("total", lambda x: x.std() / x.mean())).reset_index()
+    # decodificación pura: gen − pre del mismo (P, b); los dos están por token generado
+    dec = []
+    for (cor, reg), fila in t.set_index(["corrida", "regimen"]).iterrows():
+        if reg.startswith("pre") and reg != "prefill":
+            gen = t[(t.corrida == cor) & (t.regimen == "gen" + reg[3:])].iloc[0]
+            d = gen.copy()
+            d["regimen"] = "dec" + reg[3:]
+            for k in ("flops", "bytes", "ops", "gpu", "total", "din"):
+                d[k] = gen[k] - fila[k]
+            dec.append(d)
+    return pd.concat([t, pd.DataFrame(dec)], ignore_index=True)
+
+
+def seccion_inferencia(t: pd.DataFrame, c: pd.DataFrame, regimen_jic: list[str]) -> None:
+    pt = t.copy()
+    for k in ("flops", "bytes", "ops", "gpu", "total", "din"):
+        pt[k] = pt[k] / pt["tokens"]
+    print("e_inf total (GPU + paquete) en mJ por token; CV máx entre repeticiones "
+          f"{t['cv'].max() * 100:.1f} %, mediana {t['cv'].median() * 100:.1f} %")
+    tabla = pt.pivot(index="corrida", columns="regimen", values="total") * 1e3
+    orden = ["prefill", "gen32x1", "gen32x16", "gen32x64", "pre960x16", "gen960x16", "dec960x16",
+             "pre960x64", "gen960x64", "dec960x64"]
+    print(tabla[[r for r in orden if r in tabla]].round(2).to_string())
+
+    print("\nGQA contra MHA del mismo tamaño (razón kv/MHA por token: FLOPs, bytes, J total):")
+    for d in sorted(pt.loc[pt.kv < pt.cabezas, "d"].unique()):
+        mha = pt[(pt.d == d) & (pt.kv == pt.cabezas)].set_index("regimen")
+        for kv in sorted(pt.loc[(pt.d == d) & (pt.kv < pt.cabezas), "kv"].unique()):
+            g = pt[(pt.d == d) & (pt.kv == kv)].set_index("regimen")
+            partes = [f"{r} {g.flops[r] / mha.flops[r]:.2f}/{g.bytes[r] / mha.bytes[r]:.2f}/{g.total[r] / mha.total[r]:.2f}"
+                      for r in ("prefill", "gen32x1", "gen32x64", "dec960x16", "dec960x64")]
+            print(f"  d{d} kv{kv}: " + "  ".join(partes))
+    gq = c[c.kv < c.cabezas]
+    if len(gq):
+        print("\nr̂ y E_train de GQA contra su MHA de 75M (otra sesión de medición, la de la fase (a)):")
+        for _, r in gq.iterrows():
+            m = c[(c.d == r.d) & (c.kv == c.cabezas) & (c.tokens == r.tokens)].iloc[0]
+            print(f"  {r.corrida:22s} Δr̂ {r.r_val - m.r_val:+.4f} nats, E_train GPU {r.e_gpu / m.e_gpu - 1:+.1%}, "
+                  f"total {r.e_total / m.e_total - 1:+.1%}, N {r.N / m.N - 1:+.1%}")
+
+    print("\nModelo físico de e_inf de GPU por token (NNLS, error relativo; fuera de muestra: dejando un tamaño fuera):")
+    base = pt[~pt.regimen.str.startswith("dec")].reset_index(drop=True)
+    y = base["gpu"].to_numpy(float)
+    i2 = base[["flops", "bytes", "ops"]].to_numpy(float) @ np.array(I2_COEF)
+    print(f"  coeficientes de I2 sin reajustar: MAPE {np.mean(np.abs(i2 / y - 1)) * 100:.0f} %")
+    for cols in (["flops"], ["flops", "bytes"], ["flops", "bytes", "ops"]):
+        X = base[cols].to_numpy(float)
+        k = ajustar_energia(X, y)
+        pred = np.empty_like(y)
+        for cor in base.corrida.unique():
+            fuera = (base.corrida == cor).to_numpy()
+            pred[fuera] = X[fuera] @ ajustar_energia(X[~fuera], y[~fuera])
+        unid = {"flops": ("pJ/FLOP", 1e12), "bytes": ("pJ/B", 1e12), "ops": ("mJ/op", 1e3)}
+        txt = ", ".join(f"{k[i] * unid[col][1]:.2f} {unid[col][0]}" for i, col in enumerate(cols))
+        print(f"  {'+'.join(cols):17s} MAPE {np.mean(np.abs(X @ k / y - 1)) * 100:5.1f} % "
+              f"(fuera {np.mean(np.abs(pred / y - 1)) * 100:5.1f} %)  {txt}")
+
+    print("\nJIC con C = E_train + N_inf·e_inf (energía total; e_inf de la arquitectura medida):")
+    for reg in regimen_jic:
+        e_inf = pt[pt.regimen == reg].set_index(["capas", "d", "kv"])["total"]
+        cs = c[c.set_index(["capas", "d", "kv"]).index.isin(e_inf.index)]
+        ei = e_inf.loc[list(zip(cs.capas, cs.d, cs.kv))].to_numpy()
+        print(f"  régimen {reg}:")
+        for n in (0, 1e6, 1e7, 1e8, 1e9):
+            cand = [Candidate(nom, r, et + n * e) for nom, r, et, e in zip(cs.corrida, cs.r_val, cs.e_total, ei)]
+            print(f"    N_inf {n:7.0e}: {[h.name for h in lower_convex_hull(cand)]}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--i6", type=Path, default=I6)
     p.add_argument("--costo", choices=["total", "gpu", "dinamica"], default="total",
                    help="E_train para JIC: GPU + paquete del CPU, solo GPU o dinámica de GPU")
     p.add_argument("--presupuestos", type=float, nargs="*", default=[2e4, 5e4, 1e5, 2e5, 4e5, 7e5])
+    p.add_argument("--solo-b", action="store_true", help="solo la sección 7 (fase b)")
+    p.add_argument("--regimen-jic", nargs="*", default=["gen32x1", "gen32x64", "gen960x64"])
     a = p.parse_args()
     costo = {"total": "e_total", "gpu": "e_gpu", "dinamica": "e_dinamica"}[a.costo]
-    c = corridas(a.i6)
+    todas = corridas(a.i6)
+    c = todas[todas.kv == todas.cabezas].reset_index(drop=True)  # la ley y la fase (a) son MHA
+
+    t = inferencia(a.i6)
+    if t is not None:
+        print("== 7. Fase (b): e_inf, GQA y JIC con N_inf ==")
+        seccion_inferencia(t, todas, a.regimen_jic)
+        print()
+    if a.solo_b:
+        return
 
     print("== 1. Corridas ==")
     t1 = c[["corrida", "N", "D", "flops", "e_gpu", "e_cpu", "e_dinamica", "gflop_j", "min", "r_val", "r_preq"]].copy()

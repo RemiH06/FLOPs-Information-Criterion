@@ -1,0 +1,52 @@
+== 7. Fase (b): e_inf, GQA y JIC con N_inf ==
+e_inf total (GPU + paquete) en mJ por token; CV máx entre repeticiones 25.5 %, mediana 6.5 %
+regimen              prefill  gen32x1  gen32x16  gen32x64  pre960x16  gen960x16  dec960x16  pre960x64  gen960x64  dec960x64
+corrida                                                                                                                    
+L4-d128-h2-D200M        0.39   739.09     46.78     12.15       1.65      45.92      44.27       1.35      17.41      16.06
+L6-d192-h3-D200M        0.58  1011.43     56.76     15.47       3.37      73.55      70.19       3.16      26.95      23.79
+L8-d256-h4-D200M        0.83  1314.01     84.10     20.32       6.00      99.61      93.62       5.68      38.71      33.03
+L8-d384-h6-D200M        0.98  1350.45     78.80     20.93       9.84     124.69     114.85       9.69      46.16      36.48
+L8-d384-h6-kv1-D75M     1.06  1238.67     78.58     20.34       8.34      93.47      85.13       8.06      38.85      30.79
+L8-d384-h6-kv2-D75M     0.96  1321.85     74.42     20.05       8.54      97.41      88.87       8.30      35.53      27.23
+L8-d512-h8-D200M        1.27  1175.79     73.96     22.34      13.98     128.07     114.09      13.72      58.63      44.92
+L8-d512-h8-kv1-D75M     1.22  1311.27     83.75     22.92      12.00     109.12      97.12      11.57      42.47      30.90
+L8-d512-h8-kv2-D75M     1.22  1309.33     85.36     20.15      12.37     108.11      95.75      12.03      43.32      31.28
+
+GQA contra MHA del mismo tamaño (razón kv/MHA por token: FLOPs, bytes, J total):
+  d384 kv1: prefill 0.88/0.87/1.08  gen32x1 0.88/0.84/0.92  gen32x64 0.88/0.44/0.97  dec960x16 0.92/0.22/0.74  dec960x64 0.92/0.19/0.84
+  d384 kv2: prefill 0.90/0.89/0.98  gen32x1 0.91/0.87/0.98  gen32x64 0.91/0.55/0.96  dec960x16 0.93/0.38/0.77  dec960x64 0.93/0.35/0.75
+  d512 kv1: prefill 0.87/0.86/0.96  gen32x1 0.87/0.84/1.12  gen32x64 0.87/0.42/1.03  dec960x16 0.90/0.19/0.85  dec960x64 0.90/0.15/0.69
+  d512 kv2: prefill 0.89/0.88/0.96  gen32x1 0.89/0.86/1.11  gen32x64 0.89/0.51/0.90  dec960x16 0.92/0.31/0.84  dec960x64 0.92/0.27/0.70
+
+r̂ y E_train de GQA contra su MHA de 75M (otra sesión de medición, la de la fase (a)):
+  L8-d384-h6-kv1-D75M    Δr̂ +0.0057 nats, E_train GPU -11.5%, total -13.5%, N -13.9%
+  L8-d384-h6-kv2-D75M    Δr̂ +0.0015 nats, E_train GPU -8.6%, total -14.4%, N -11.1%
+  L8-d512-h8-kv1-D75M    Δr̂ +0.0031 nats, E_train GPU -12.8%, total -11.7%, N -14.5%
+  L8-d512-h8-kv2-D75M    Δr̂ +0.0088 nats, E_train GPU -10.7%, total -9.4%, N -12.4%
+
+Modelo físico de e_inf de GPU por token (NNLS, error relativo; fuera de muestra: dejando un tamaño fuera):
+  coeficientes de I2 sin reajustar: MAPE 20 %
+  flops             MAPE  65.8 % (fuera  66.0 %)  14.82 pJ/FLOP
+  flops+bytes       MAPE  46.3 % (fuera  46.4 %)  0.00 pJ/FLOP, 1033.68 pJ/B
+  flops+bytes+ops   MAPE   6.5 % (fuera   6.7 %)  4.04 pJ/FLOP, 547.77 pJ/B, 1.30 mJ/op
+
+JIC con C = E_train + N_inf·e_inf (energía total; e_inf de la arquitectura medida):
+  régimen gen32x1:
+    N_inf   0e+00: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L8-d384-h6-kv2-D75M', 'L8-d512-h8-kv1-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+06: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+07: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+08: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+09: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L8-d512-h8-D200M']
+  régimen gen32x64:
+    N_inf   0e+00: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L8-d384-h6-kv2-D75M', 'L8-d512-h8-kv1-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+06: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L8-d384-h6-kv2-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+07: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+08: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+09: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+  régimen gen960x64:
+    N_inf   0e+00: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L8-d384-h6-kv2-D75M', 'L8-d512-h8-kv1-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+06: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d384-h6-kv2-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+07: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+08: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+    N_inf   1e+09: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
+
