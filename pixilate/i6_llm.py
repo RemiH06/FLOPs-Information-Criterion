@@ -154,10 +154,20 @@ TOKENS_PLAN = [25_000_000, 75_000_000, 200_000_000]
 def plan(cual: str = "a") -> list[Corrida]:
     """
     "a": rejilla de 5 tamaños × 3 cantidades de tokens (MHA). "gqa" (fase b): d384 y d512 con
-    kv ∈ {2, 1} a 75M tokens, para comparar r̂ y E_train contra sus MHA de 75M. En orden de cómputo.
+    kv ∈ {2, 1} a 75M tokens, para comparar r̂ y E_train contra sus MHA de 75M. "d": la validación
+    de la fase (c) (ver `i6_eleccion.py`). En orden de cómputo.
     """
     if cual == "gqa":
         cs = [Corrida(8, d, d // 64, kv, 75_000_000) for d in (384, 512) for kv in (2, 1)]
+    elif cual == "d":
+        cs = [
+            Corrida(4, 256, 4, 2, 100_000_000),    # elegida por (c) con B ≈ 91 kJ
+            Corrida(4, 256, 4, 4, 200_000_000),    # elegida con B ≈ 186 kJ
+            Corrida(6, 384, 6, 2, 100_000_000),    # su rival, otra forma, a 0.006 nats
+            Corrida(8, 384, 6, 2, 200_000_000),    # GQA a 200M, a la par de las MHA
+            Corrida(8, 512, 8, 1, 200_000_000),
+            Corrida(12, 768, 12, 12, 200_000_000, micro=32),  # ~85M: fija α de la ley (~3 h)
+        ]
     else:
         cs = [Corrida(l, d, max(2, d // 64), max(2, d // 64), t) for l, d in TAMANOS for t in TOKENS_PLAN]
     return sorted(cs, key=lambda c: flops_por_token(c) * c.tokens)
@@ -418,7 +428,7 @@ def main() -> None:
     b = sub.add_parser("barrido")
     b.add_argument("--hasta", default=None, help="HH:MM: no seguir después de esa hora (checkpoint y salir)")
     b.add_argument("--solo", nargs="*", default=None, help="nombres de corridas del plan")
-    b.add_argument("--plan", choices=["a", "gqa"], default="a")
+    b.add_argument("--plan", choices=["a", "gqa", "d"], default="a")
     args = p.parse_args()
     t0 = time.perf_counter()
     if args.cmd == "preparar":

@@ -3,8 +3,8 @@ I6 (b): e_inf por token de las arquitecturas de I6, con MHA y con GQA, en el WSL
 
     python pixilate/i6_inferencia.py [--reps 3] [--min-seconds 3] [--solo NOMBRE...]
 
-Variantes: los 5 tamaños MHA con los pesos de D200M y las 4 GQA de `i6_llm.py barrido --plan gqa`
-(d384 y d512 con kv ∈ {2, 1}). Una variante sin pesos se salta.
+Variantes: una corrida por arquitectura (capas, d, kv) de los planes a, gqa y d de `i6_llm.py`, la de
+más tokens con pesos (e_inf no depende de D).
 
 Regímenes, en bf16 con sdpa (prompts tomados de val.bin):
     prefill        8 × 256 tokens, sin caché, solo el logit final (como en servicio)
@@ -40,8 +40,13 @@ REGIMENES_GEN = [(32, 1), (32, 16), (32, 64), (960, 16), (960, 64)]
 
 
 def variantes() -> list[i6.Corrida]:
-    mha = [c for c in i6.plan("a") if c.tokens == 200_000_000]
-    return sorted(mha, key=lambda c: c.d) + i6.plan("gqa")
+    """Una corrida por arquitectura (capas, d, kv), la de más tokens con pesos: e_inf no depende de D."""
+    todas = i6.plan("a") + i6.plan("gqa") + i6.plan("d")
+    con_pesos = [c for c in todas if (i6.TRABAJO / "corridas" / c.nombre / "modelo.pt").exists()] or todas
+    mejor = {}
+    for c in sorted(con_pesos, key=lambda c: c.tokens):
+        mejor[(c.capas, c.d, c.kv)] = c
+    return sorted(mejor.values(), key=lambda c: (c.d, c.capas, -c.kv))
 
 
 def cargar(c: i6.Corrida, device: str):
