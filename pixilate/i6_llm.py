@@ -151,17 +151,23 @@ TAMANOS = [(4, 128), (6, 192), (8, 256), (8, 384), (8, 512)]
 TOKENS_PLAN = [25_000_000, 75_000_000, 200_000_000]
 
 
-def plan() -> list[Corrida]:
-    """Rejilla de 5 tamaños × 3 cantidades de tokens, en orden de cómputo creciente."""
-    cs = [Corrida(l, d, max(2, d // 64), max(2, d // 64), t) for l, d in TAMANOS for t in TOKENS_PLAN]
+def plan(cual: str = "a") -> list[Corrida]:
+    """
+    "a": rejilla de 5 tamaños × 3 cantidades de tokens (MHA). "gqa" (fase b): d384 y d512 con
+    kv ∈ {2, 1} a 75M tokens, para comparar r̂ y E_train contra sus MHA de 75M. En orden de cómputo.
+    """
+    if cual == "gqa":
+        cs = [Corrida(8, d, d // 64, kv, 75_000_000) for d in (384, 512) for kv in (2, 1)]
+    else:
+        cs = [Corrida(l, d, max(2, d // 64), max(2, d // 64), t) for l, d in TAMANOS for t in TOKENS_PLAN]
     return sorted(cs, key=lambda c: flops_por_token(c) * c.tokens)
 
 
-def construir(c: Corrida):
+def construir(c: Corrida, ctx_max: int = CTX):
     from transformers import LlamaConfig, LlamaForCausalLM
 
     cfg = LlamaConfig(vocab_size=VOCAB, hidden_size=c.d, intermediate_size=c.intermedio, num_hidden_layers=c.capas,
-                      num_attention_heads=c.cabezas, num_key_value_heads=c.kv, max_position_embeddings=CTX,
+                      num_attention_heads=c.cabezas, num_key_value_heads=c.kv, max_position_embeddings=ctx_max,
                       tie_word_embeddings=True, attn_implementation="sdpa")
     torch.manual_seed(SEMILLA)
     return LlamaForCausalLM(cfg)
@@ -383,7 +389,7 @@ def barrido(args) -> None:
         hasta = datetime.now().replace(hour=h, minute=mi, second=0, microsecond=0)
         if hasta <= datetime.now():
             hasta += timedelta(days=1)
-    corridas = plan()
+    corridas = plan(args.plan)
     if args.solo:
         corridas = [c for c in corridas if c.nombre in args.solo]
     for c in corridas:
@@ -412,6 +418,7 @@ def main() -> None:
     b = sub.add_parser("barrido")
     b.add_argument("--hasta", default=None, help="HH:MM: no seguir después de esa hora (checkpoint y salir)")
     b.add_argument("--solo", nargs="*", default=None, help="nombres de corridas del plan")
+    b.add_argument("--plan", choices=["a", "gqa"], default="a")
     args = p.parse_args()
     t0 = time.perf_counter()
     if args.cmd == "preparar":
