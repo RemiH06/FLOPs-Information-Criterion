@@ -14,7 +14,7 @@
   e_inf gen960x64 : MAPE 7.8 % (arquitectura fuera)
 
   Elección de JIC con lo predicho contra lo medido (B en los cuantiles 10, 30, 50, 70 y 90 % del C medido):
-  coinciden 32 de 45
+  coinciden 31 de 45
   regimen N_inf     B_kJ              medido            predicho  arrepentimiento  C_real/B
   gen32x1 0e+00    172.7 L8-d384-h6-kv2-D75M    L4-d128-h2-D200M           0.1799     0.705
   gen32x1 1e+06    845.5     L4-d128-h2-D75M    L4-d128-h2-D200M          -0.1192     1.018
@@ -26,9 +26,10 @@
  gen32x64 1e+08   1321.2     L4-d128-h2-D75M    L4-d128-h2-D200M          -0.1192     1.012
  gen32x64 1e+08   2316.1 L8-d512-h8-kv2-D75M    L6-d192-h3-D200M           0.0266     0.762
 gen960x64 0e+00    172.7 L8-d384-h6-kv2-D75M    L4-d128-h2-D200M           0.1799     0.705
+gen960x64 1e+06     61.0     L6-d192-h3-D25M     L4-d128-h2-D75M          -0.2854     1.031
 gen960x64 1e+06    208.2 L8-d384-h6-kv2-D75M L8-d384-h6-kv1-D75M           0.0043     1.025
 gen960x64 1e+08   1847.8     L4-d128-h2-D75M    L4-d128-h2-D200M          -0.1192     1.008
-gen960x64 1e+08   4059.9    L6-d192-h3-D200M L8-d512-h8-kv1-D75M          -0.0322     1.104
+gen960x64 1e+08   4059.8    L6-d192-h3-D200M L8-d512-h8-kv1-D75M          -0.0322     1.104
 
 == 3. Rejilla sin entrenar ==
   E_train: 15.34 pJ/FLOP + 3.47 J por paso·capa; e_inf: 5.99 pJ/FLOP, 584.2 pJ/B, 3.95 mJ/op (GPU + paquete)
@@ -36,15 +37,15 @@ gen960x64 1e+08   4059.9    L6-d192-h3-D200M L8-d512-h8-kv1-D75M          -0.032
 
   régimen gen32x1, N_inf 0e+00:
  B_kJ           elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
- 23.0  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.547
+ 23.0  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.550
  36.9  L4-d192-kv1-D50M 2.1212      -      L4-d128-D50M     0.0768     12.527
- 54.2      L4-d256-D50M 2.0485      -  L4-d256-kv2-D50M     0.0091      6.112
+ 54.2      L4-d256-D50M 2.0485      -  L4-d256-kv2-D50M     0.0091      6.113
  91.0 L4-d256-kv2-D100M 1.8710      - L4-d256-kv1-D100M     0.0049      2.870
 186.0     L4-d256-D200M 1.7475      D L6-d384-kv2-D100M     0.0063      0.734
 
   régimen gen32x1, N_inf 1e+06:
   B_kJ           elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
- 718.5  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     20.084
+ 718.5  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     20.086
  740.9  L4-d256-kv2-D50M 2.0576      -  L4-d256-kv1-D50M     0.0049      6.405
  787.5 L4-d256-kv2-D100M 1.8710      - L4-d256-kv1-D100M     0.0049      2.870
 1020.9     L4-d256-D300M 1.7025      D L4-d256-kv2-D300M     0.0091      0.269
@@ -52,50 +53,50 @@ gen960x64 1e+08   4059.9    L6-d192-h3-D200M L8-d512-h8-kv1-D75M          -0.032
 
   régimen gen32x1, N_inf 1e+08:
    B_kJ           elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
-69178.6 L4-d128-kv1-D100M 2.0215      -      L4-d128-D50M     0.1765      2.450
+69178.6 L4-d128-kv1-D100M 2.0215      -      L4-d128-D50M     0.1765      2.451
 69316.1 L4-d128-kv1-D300M 1.8621      D     L4-d128-D200M     0.0350      0.469
 69501.9 L4-d192-kv1-D300M 1.7752      D     L4-d192-D200M     0.0322      0.342
-97918.7     L4-d256-D400M 1.6775      D L4-d256-kv2-D400M     0.0091      0.004
+97918.6     L4-d256-D400M 1.6775      D L4-d256-kv2-D400M     0.0091      0.004
 99509.2 L6-d384-kv2-D300M 1.5945      D L6-d384-kv1-D300M     0.0029      0.004
 
   régimen gen32x64, N_inf 0e+00:
  B_kJ           elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
- 23.0  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.547
+ 23.0  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.550
  36.9  L4-d192-kv1-D50M 2.1212      -      L4-d128-D50M     0.0768     12.527
- 54.2      L4-d256-D50M 2.0485      -  L4-d256-kv2-D50M     0.0091      6.112
+ 54.2      L4-d256-D50M 2.0485      -  L4-d256-kv2-D50M     0.0091      6.113
  91.0 L4-d256-kv2-D100M 1.8710      - L4-d256-kv1-D100M     0.0049      2.870
 186.0     L4-d256-D200M 1.7475      D L6-d384-kv2-D100M     0.0063      0.734
 
   régimen gen32x64, N_inf 1e+06:
  B_kJ          elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
- 34.6 L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.860
- 48.8 L4-d192-kv1-D50M 2.1212      -      L4-d128-D50M     0.0768     11.225
- 67.4 L4-d192-kv1-D75M 2.0012      -      L4-d256-D50M     0.0473      6.251
+ 34.6 L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.863
+ 48.8 L4-d192-kv1-D50M 2.1212      -      L4-d128-D50M     0.0768     11.224
+ 67.4 L4-d192-kv1-D75M 2.0012      -      L4-d256-D50M     0.0473      6.252
 108.8    L4-d256-D100M 1.8619      - L4-d256-kv2-D100M     0.0091      1.586
 209.7    L4-d256-D200M 1.7475      D L6-d384-kv2-D100M     0.0063      0.697
 
   régimen gen32x64, N_inf 1e+08:
   B_kJ           elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
-1148.8      L4-d128-D50M 2.1980      -  L4-d128-kv1-D50M     0.0101      7.997
-1175.8  L4-d192-kv1-D75M 2.0012      - L4-d128-kv1-D100M     0.0203      3.639
-1224.8 L4-d192-kv1-D150M 1.8611      - L4-d256-kv1-D100M     0.0148      1.650
+1148.8      L4-d128-D50M 2.1980      -  L4-d128-kv1-D50M     0.0101      7.998
+1175.8  L4-d192-kv1-D75M 2.0012      - L4-d128-kv1-D100M     0.0203      3.640
+1224.8 L4-d192-kv1-D150M 1.8611      - L4-d256-kv1-D100M     0.0148      1.651
 1618.2     L4-d256-D400M 1.6775      D L4-d256-kv2-D400M     0.0091      0.129
 2123.0     L6-d384-D200M 1.6288      D L6-d384-kv2-D200M     0.0108      0.129
 
   régimen gen960x64, N_inf 0e+00:
  B_kJ           elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
- 23.0  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.547
+ 23.0  L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     18.550
  36.9  L4-d192-kv1-D50M 2.1212      -      L4-d128-D50M     0.0768     12.527
- 54.2      L4-d256-D50M 2.0485      -  L4-d256-kv2-D50M     0.0091      6.112
+ 54.2      L4-d256-D50M 2.0485      -  L4-d256-kv2-D50M     0.0091      6.113
  91.0 L4-d256-kv2-D100M 1.8710      - L4-d256-kv1-D100M     0.0049      2.870
 186.0     L4-d256-D200M 1.7475      D L6-d384-kv2-D100M     0.0063      0.734
 
   régimen gen960x64, N_inf 1e+06:
  B_kJ          elegida     r̂ extrap             rival  Δr̂ rival  μ nats/MJ
- 42.7 L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     19.657
+ 42.7 L4-d256-kv2-D25M 2.3620      -  L4-d256-kv1-D25M     0.0049     19.660
  57.0     L4-d192-D50M 2.1083      -  L4-d192-kv1-D50M     0.0129      6.743
- 75.7     L4-d192-D75M 1.9883      -  L4-d192-kv1-D75M     0.0129      4.624
-120.6    L4-d256-D100M 1.8619      - L4-d256-kv2-D100M     0.0091      1.650
+ 75.7     L4-d192-D75M 1.9883      -  L4-d192-kv1-D75M     0.0129      4.623
+120.6    L4-d256-D100M 1.8619      - L4-d256-kv2-D100M     0.0091      1.651
 228.5    L6-d256-D150M 1.7474      -     L4-d256-D200M     0.0001      0.706
 
   régimen gen960x64, N_inf 1e+08:
@@ -105,3 +106,36 @@ gen960x64 1e+08   4059.9    L6-d192-h3-D200M L8-d512-h8-kv1-D75M          -0.032
 1744.8 L4-d192-kv1-D400M 1.7502      D L4-d256-kv1-D200M     0.0113      0.487
 2217.9 L4-d256-kv2-D400M 1.6866      D L4-d256-kv1-D400M     0.0049      0.094
 3250.4 L6-d384-kv1-D400M 1.5724      D L6-d384-kv2-D200M     0.0671      0.044
+
+== 4. Fase (d): predicho contra medido ==
+             corrida     N_M  r_pred  r_med  E_pred_kJ  E_med_kJ      dr    dE_%
+L4-d256-h4-kv2-D100M  2.8531  1.8710 1.8388    90.3135   91.6333 -0.0322  1.4614
+    L4-d256-h4-D200M  3.1153  1.7475 1.7383   185.4811  202.5178 -0.0093  9.1851
+L6-d384-h6-kv2-D100M  9.4422  1.7539 1.7370   184.7634  194.1598 -0.0169  5.0856
+L8-d384-h6-kv2-D200M 12.5894  1.6135 1.5737   473.4849  492.9025 -0.0397  4.1010
+L8-d512-h8-kv1-D200M 21.6356  1.5664 1.5376   664.0562  627.3257 -0.0288 -5.5312
+  L12-d768-h12-D200M 84.9539  1.4584 1.4491  1976.6824 1799.8022 -0.0093 -8.9483
+  r̂: error medio 0.0227, máx 0.0397, sesgo -0.0227 nats; E_train: MAPE 5.7 %, máx 9.2 %
+  ley con las 17 MHA: E 0.444, α 0.092 (quitando una corrida, 0.062 a 0.229), β 0.695; antes α 0.102, β 0.706
+
+  Pares con los mismos tokens (Δ = primera − segunda):
+    L8-d384-h6-kv2-D200M contra L8-d384-h6-D200M: Δr̂ -0.0036, E_train -3.1%
+    L8-d512-h8-kv1-D200M contra L8-d512-h8-D200M: Δr̂ +0.0048, E_train -12.5%
+    L4-d256-h4-D200M contra L8-d256-h4-D200M: Δr̂ +0.0895, E_train -38.5%
+
+  Envolvente de las 25 con N_inf = 0 (r̂, kJ):
+    L4-d128-h2-D25M        2.4185     13.8
+    L4-d128-h2-D75M        2.0900     45.4
+    L4-d256-h4-kv2-D100M   1.8388     91.6  (d)
+    L6-d384-h6-kv2-D100M   1.7370    194.2  (d)
+    L8-d256-h4-D200M       1.6487    329.5
+    L8-d384-h6-kv2-D200M   1.5737    492.9  (d)
+    L8-d512-h8-kv1-D200M   1.5376    627.3  (d)
+    L12-d768-h12-D200M     1.4491   1799.8  (d)
+    B =    91 kJ: L6-d192-h3-D75M (1.9413, 79.8 kJ)
+    B =    92 kJ: L4-d256-h4-kv2-D100M (1.8388, 91.6 kJ)
+    B =   186 kJ: L8-d384-h6-kv2-D75M (1.7908, 172.7 kJ)
+    B =   195 kJ: L6-d384-h6-kv2-D100M (1.7370, 194.2 kJ)
+    B =   203 kJ: L6-d384-h6-kv2-D100M (1.7370, 194.2 kJ)
+
+  e_inf: sin sesión de inferencia posterior a la fase (b)

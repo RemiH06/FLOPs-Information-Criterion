@@ -15,6 +15,8 @@ Tres predicciones, cada una de una medición distinta:
    N_inf y presupuesto.
 3. Rejilla de arquitecturas no entrenadas: la elegida y la rival por régimen, N_inf y B, marcando
    lo que extrapola (N, D o capas fuera de lo medido). De aquí sale qué entrenar en la fase (d).
+4. Fase (d): las 6 corridas que pidió (c) contra lo predicho con los modelos ajustados sin ellas;
+   e_inf solo si hay una sesión de inferencia posterior a la de la fase (b).
 """
 
 from __future__ import annotations
@@ -27,8 +29,8 @@ import numpy as np
 import pandas as pd
 
 import i6_llm as i6
-from i6_resumen import I6, LOTE_TOKENS, ajustar_energia, ajustar_ley, corridas, inferencia, ley
-from jic import Candidate, shadow_price
+from i6_resumen import FASE_D, I6, LOTE_TOKENS, ajustar_energia, ajustar_ley, corridas, inferencia, ley
+from jic import Candidate, lower_convex_hull, shadow_price
 
 pd.set_option("display.width", 200)
 REGIMENES = ["prefill", "gen32x1", "gen32x16", "gen32x64", "gen960x16", "gen960x64"]
@@ -212,6 +214,59 @@ def seccion_rejilla(m: Modelo, runs: pd.DataFrame, regimenes: list[str], n_infs:
             print(pd.DataFrame(filas).to_string(index=False))
 
 
+# --- 4. fase (d) ------------------------------------------------------------------------------
+
+def seccion_validacion(m: Modelo, todas: pd.DataFrame, inf_d: pd.DataFrame | None, n_infs: list[float]) -> None:
+    n = todas[todas.corrida.isin(FASE_D)].reset_index(drop=True)
+    A = pd.DataFrame([arquitectura(a.capas, a.d, a.kv) for a in n.itertuples()])
+    t = pd.DataFrame({"corrida": n.corrida, "N_M": n.N / 1e6, "r_pred": m.r(A, n.D), "r_med": n.r_val,
+                      "E_pred_kJ": m.e_train(A, n.D) / 1e3, "E_med_kJ": n.e_total / 1e3})
+    t["dr"] = t.r_med - t.r_pred
+    t["dE_%"] = (t.E_med_kJ / t.E_pred_kJ - 1) * 100
+    print(t.round(4).to_string(index=False))
+    print(f"  r̂: error medio {t.dr.abs().mean():.4f}, máx {t.dr.abs().max():.4f}, sesgo {t.dr.mean():+.4f} nats; "
+          f"E_train: MAPE {t['dE_%'].abs().mean():.1f} %, máx {t['dE_%'].abs().max():.1f} %")
+
+    mha = todas[todas.kv == todas.cabezas].reset_index(drop=True)
+    alfas = [ajustar_ley(*(np.delete(mha[q].to_numpy(), i) for q in ("N", "D", "r_val")))[2] for i in range(len(mha))]
+    k = ajustar_ley(mha.N.to_numpy(), mha.D.to_numpy(), mha.r_val.to_numpy())
+    print(f"  ley con las {len(mha)} MHA: E {k[0]:.3f}, α {k[2]:.3f} (quitando una corrida, {min(alfas):.3f} a "
+          f"{max(alfas):.3f}), β {k[4]:.3f}; antes α {m.ley[2]:.3f}, β {m.ley[4]:.3f}")
+
+    print("\n  Pares con los mismos tokens (Δ = primera − segunda):")
+    ix = todas.set_index("corrida")
+    for a, b in (("L8-d384-h6-kv2-D200M", "L8-d384-h6-D200M"), ("L8-d512-h8-kv1-D200M", "L8-d512-h8-D200M"),
+                 ("L4-d256-h4-D200M", "L8-d256-h4-D200M")):
+        print(f"    {a} contra {b}: Δr̂ {ix.r_val[a] - ix.r_val[b]:+.4f}, E_train {ix.e_total[a] / ix.e_total[b] - 1:+.1%}")
+
+    cand = [Candidate(a.corrida, a.r_val, a.e_total) for a in todas.itertuples()]
+    print(f"\n  Envolvente de las {len(cand)} con N_inf = 0 (r̂, kJ):")
+    for h in lower_convex_hull(cand):
+        print(f"    {h.name:22s} {h.risk:.4f} {h.cost_joules / 1e3:8.1f}{'  (d)' if h.name in FASE_D else ''}")
+    for B in (91.0e3, 92.0e3, 186.0e3, 195.0e3, 203.0e3):
+        g = shadow_price(cand, B).best_single
+        print(f"    B = {B / 1e3:5.0f} kJ: {g.name} ({g.risk:.4f}, {g.cost_joules / 1e3:.1f} kJ)")
+
+    if inf_d is None:
+        print("\n  e_inf: sin sesión de inferencia posterior a la fase (b)")
+        return
+    ei = (inf_d.total / inf_d.tokens).groupby([inf_d.capas, inf_d.d, inf_d.kv, inf_d.regimen]).first()
+    nuevas = n.drop_duplicates(["capas", "d", "kv"])
+    nuevas = nuevas[~nuevas.corrida.isin(["L8-d384-h6-kv2-D200M", "L8-d512-h8-kv1-D200M"])]  # ya medidas en (b)
+    An = pd.DataFrame([arquitectura(a.capas, a.d, a.kv) for a in nuevas.itertuples()])
+    print("\n  e_inf total de las arquitecturas nuevas, mJ por token (predicho/medido):")
+    for reg in REGIMENES:
+        med = np.array([ei[(a.capas, a.d, a.kv, reg)] for a in nuevas.itertuples()])
+        pre = m.e_inf(An, reg)
+        print(f"    {reg:10s} MAPE {np.mean(np.abs(pre / med - 1)) * 100:5.1f} %  "
+              + "  ".join(f"{c} {p * 1e3:.2f}/{x * 1e3:.2f}" for c, p, x in zip(nuevas.corrida, pre, med)))
+    for reg in m.regimenes:
+        print(f"  envolvente medida, régimen {reg}:")
+        for x in n_infs:
+            C = [Candidate(a.corrida, a.r_val, a.e_total + x * ei[(a.capas, a.d, a.kv, reg)]) for a in todas.itertuples()]
+            print(f"    N_inf {x:.0e}: {[h.name for h in lower_convex_hull(C)]}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--i6", type=Path, default=I6)
@@ -220,7 +275,8 @@ def main() -> None:
     p.add_argument("--todas-formas", action="store_true", help="incluye d/capas fuera de 32 a 64")
     p.add_argument("--sin-cadena", action="store_true", help="omite la sección 2 (la más lenta)")
     a = p.parse_args()
-    runs = corridas(a.i6)
+    todas = corridas(a.i6)
+    runs = todas[~todas.corrida.isin(FASE_D)].reset_index(drop=True)
     inf = inferencia(a.i6)
     inf = inf[~inf.regimen.str.startswith(("dec", "pre9"))]
 
@@ -233,6 +289,10 @@ def main() -> None:
     print(f"\n== 3. Rejilla sin entrenar ==\n  E_train: {m.k_train[0] * 1e12:.2f} pJ/FLOP + {m.k_train[1]:.2f} J por paso·capa;"
           f" e_inf: {m.k_inf[0] * 1e12:.2f} pJ/FLOP, {m.k_inf[1] * 1e12:.1f} pJ/B, {m.k_inf[2] * 1e3:.2f} mJ/op (GPU + paquete)")
     seccion_rejilla(m, runs, a.regimenes, a.n_inf, a.todas_formas)
+    if len(todas) > len(runs):
+        print("\n== 4. Fase (d): predicho contra medido ==")
+        hay = len(list(a.i6.glob("inferencia_*.csv"))) > 1
+        seccion_validacion(m, todas, inferencia(a.i6, -1) if hay else None, a.n_inf)
 
 
 if __name__ == "__main__":

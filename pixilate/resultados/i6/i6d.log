@@ -1,0 +1,250 @@
+﻿[bakery] inicio 2026-12-11T22:13:34
+22:13 paquete 29.0 W, seguidas 1
+22:14 paquete 29.3 W, seguidas 2
+22:15 paquete 29.6 W, seguidas 3
+plan: L4-d256-h4-kv2-D100M   3.13e+15 FLOPs
+plan: L4-d256-h4-D200M       6.57e+15 FLOPs
+plan: L6-d384-h6-kv2-D100M   7.90e+15 FLOPs
+plan: L8-d384-h6-kv2-D200M   1.98e+16 FLOPs
+plan: L8-d512-h8-kv1-D200M   3.22e+16 FLOPs
+plan: L12-d768-h12-D200M     1.12e+17 FLOPs
+L4-d256-h4-kv2-D100M: N 2.85M sin embeddings (4.95M total), 3051 pasos, lr 2.12e-03, P_idle 9.43219367398565
+  L4-d256-h4-kv2-D100M paso 305/3051: r╠é val 2.6096, preq 3.7547, 6.5 kJ GPU en 50 s
+  L4-d256-h4-kv2-D100M paso 763/3051: r╠é val 2.1971, preq 2.8886, 16.5 kJ GPU en 122 s
+  L4-d256-h4-kv2-D100M paso 1526/3051: r╠é val 1.9934, preq 2.4649, 33.2 kJ GPU en 241 s
+  L4-d256-h4-kv2-D100M paso 2288/3051: r╠é val 1.8860, preq 2.2745, 50.0 kJ GPU en 361 s
+  L4-d256-h4-kv2-D100M paso 3051/3051: r╠é val 1.8388, preq 2.1593, 66.8 kJ GPU en 480 s
+L4-d256-h4-kv2-D100M: listo. r╠é val 1.8388, preq 2.1593, 66.8 kJ GPU, 8.0 min
+L4-d256-h4-D200M: N 3.12M sin embeddings (5.21M total), 6103 pasos, lr 2.12e-03, P_idle 11.31204257407421
+  L4-d256-h4-D200M paso 610/6103: r╠é val 2.2621, preq 3.1596, 13.9 kJ GPU en 100 s
+  L4-d256-h4-D200M paso 1526/6103: r╠é val 2.0055, preq 2.5036, 35.0 kJ GPU en 251 s
+  L4-d256-h4-D200M paso 3052/6103: r╠é val 1.8625, preq 2.1936, 70.3 kJ GPU en 501 s
+  L4-d256-h4-D200M paso 4577/6103: r╠é val 1.7776, preq 2.0536, 105.4 kJ GPU en 752 s
+  L4-d256-h4-D200M paso 6103/6103: r╠é val 1.7383, preq 1.9677, 140.8 kJ GPU en 1002 s
+L4-d256-h4-D200M: listo. r╠é val 1.7383, preq 1.9677, 140.8 kJ GPU, 16.7 min
+L6-d384-h6-kv2-D100M: N 9.44M sin embeddings (12.59M total), 3051 pasos, lr 1.73e-03, P_idle 11.482662295946627
+  L6-d384-h6-kv2-D100M paso 305/3051: r╠é val 2.7979, preq 3.9585, 13.2 kJ GPU en 93 s
+  L6-d384-h6-kv2-D100M paso 763/3051: r╠é val 2.1761, preq 3.0018, 33.5 kJ GPU en 232 s
+  L6-d384-h6-kv2-D100M paso 1526/3051: r╠é val 1.9143, preq 2.4922, 67.4 kJ GPU en 465 s
+  L6-d384-h6-kv2-D100M paso 2288/3051: r╠é val 1.7908, preq 2.2630, 101.2 kJ GPU en 697 s
+  L6-d384-h6-kv2-D100M paso 3051/3051: r╠é val 1.7370, preq 2.1254, 135.0 kJ GPU en 930 s
+L6-d384-h6-kv2-D100M: listo. r╠é val 1.7370, preq 2.1254, 135.0 kJ GPU, 15.5 min
+L8-d384-h6-kv2-D200M: N 12.59M sin embeddings (15.74M total), 6103 pasos, lr 1.73e-03, P_idle 11.39009365569995
+  L8-d384-h6-kv2-D200M paso 610/6103: r╠é val 2.1617, preq 3.0860, 34.0 kJ GPU en 235 s
+  L8-d384-h6-kv2-D200M paso 1526/6103: r╠é val 1.8771, preq 2.4016, 85.5 kJ GPU en 588 s
+  L8-d384-h6-kv2-D200M paso 3052/6103: r╠é val 1.7139, preq 2.0706, 171.1 kJ GPU en 1176 s
+  L8-d384-h6-kv2-D200M paso 4577/6103: r╠é val 1.6186, preq 1.9186, 256.7 kJ GPU en 1763 s
+  L8-d384-h6-kv2-D200M paso 6103/6103: r╠é val 1.5737, preq 1.8249, 342.2 kJ GPU en 2351 s
+L8-d384-h6-kv2-D200M: listo. r╠é val 1.5737, preq 1.8249, 342.2 kJ GPU, 39.2 min
+L8-d512-h8-kv1-D200M: N 21.64M sin embeddings (25.83M total), 6103 pasos, lr 1.50e-03, P_idle 11.424223796580684
+  L8-d512-h8-kv1-D200M paso 610/6103: r╠é val 2.1329, preq 2.9953, 46.4 kJ GPU en 325 s
+  L8-d512-h8-kv1-D200M paso 1526/6103: r╠é val 1.8481, preq 2.3481, 116.8 kJ GPU en 814 s
+  L8-d512-h8-kv1-D200M paso 3052/6103: r╠é val 1.6805, preq 2.0280, 233.9 kJ GPU en 1629 s
+  L8-d512-h8-kv1-D200M paso 4577/6103: r╠é val 1.5832, preq 1.8784, 350.9 kJ GPU en 2442 s
+  L8-d512-h8-kv1-D200M paso 6103/6103: r╠é val 1.5376, preq 1.7855, 467.7 kJ GPU en 3256 s
+L8-d512-h8-kv1-D200M: listo. r╠é val 1.5376, preq 1.7855, 467.7 kJ GPU, 54.3 min
+L12-d768-h12-D200M: N 84.95M sin embeddings (91.25M total), 6103 pasos, lr 1.22e-03, P_idle 10.72517652410314
+  L12-d768-h12-D200M paso 610/6103: r╠é val 2.0648, preq 2.9025, 135.3 kJ GPU en 938 s
+  L12-d768-h12-D200M paso 1526/6103: r╠é val 1.7726, preq 2.2681, 338.8 kJ GPU en 2347 s
+  L12-d768-h12-D200M paso 3052/6103: r╠é val 1.5969, preq 1.9474, 677.6 kJ GPU en 4694 s
+  L12-d768-h12-D200M paso 4577/6103: r╠é val 1.4965, preq 1.7954, 1015.7 kJ GPU en 7040 s
+  L12-d768-h12-D200M paso 6103/6103: r╠é val 1.4491, preq 1.7004, 1354.0 kJ GPU en 9388 s
+L12-d768-h12-D200M: listo. r╠é val 1.4491, preq 1.7004, 1354.0 kJ GPU, 156.5 min
+Duraci├│n: 17757 s
+P_idle inicial: GPU 17.45 W, CPU 29.638964535578694 W
+L4-d128-h2-D200M: gen32x16 16.215  gen32x64 3.286  pre960x16 1.143  gen960x16 18.619  pre960x64 0.974  gen960x64 8.517  prefill 0.183  gen32x1 261.156 mJ/token de GPU
+L6-d192-h3-D200M: gen32x16 20.235  gen32x64 6.366  pre960x16 2.453  gen960x16 27.952  pre960x64 2.349  gen960x64 16.749  prefill 0.289  gen32x1 308.541 mJ/token de GPU
+L4-d256-h4-D200M: gen32x16 16.270  gen32x64 4.164  pre960x16 2.234  gen960x16 24.345  pre960x64 2.149  gen960x64 12.522  prefill 0.241  gen32x1 261.065 mJ/token de GPU
+L4-d256-h4-kv2-D100M: gen32x16 20.868  gen32x64 3.758  pre960x16 2.006  gen960x16 20.687  pre960x64 1.936  gen960x64 9.524  prefill 0.254  gen32x1 236.384 mJ/token de GPU
+L8-d256-h4-D200M: gen32x16 22.903  gen32x64 8.098  pre960x16 4.344  gen960x16 46.858  pre960x64 4.298  gen960x64 23.295  prefill 0.401  gen32x1 396.508 mJ/token de GPU
+L6-d384-h6-kv2-D100M: gen32x16 24.213  gen32x64 6.329  pre960x16 4.816  gen960x16 29.129  pre960x64 4.895  gen960x64 16.931  prefill 0.406  gen32x1 327.222 mJ/token de GPU
+L8-d384-h6-D200M: gen32x16 26.627  gen32x64 8.321  pre960x16 7.239  gen960x16 62.918  pre960x64 7.373  gen960x64 31.184  prefill 0.681  gen32x1 498.443 mJ/token de GPU
+L8-d384-h6-kv2-D200M: gen32x16 26.486  gen32x64 8.524  pre960x16 6.394  gen960x16 40.171  pre960x64 6.267  gen960x64 20.866  prefill 0.552  gen32x1 486.542 mJ/token de GPU
+L8-d384-h6-kv1-D75M: gen32x16 30.549  gen32x64 6.136  pre960x16 6.140  gen960x16 42.806  pre960x64 6.041  gen960x64 19.057  prefill 0.535  gen32x1 418.273 mJ/token de GPU
+L8-d512-h8-D200M: gen32x16 32.200  gen32x64 9.173  pre960x16 10.240  gen960x16 64.055  pre960x64 10.467  gen960x64 41.101  prefill 0.852  gen32x1 392.156 mJ/token de GPU
+L8-d512-h8-kv2-D75M: gen32x16 26.743  gen32x64 7.881  pre960x16 9.114  gen960x16 54.426  pre960x64 8.942  gen960x64 24.653  prefill 0.771  gen32x1 425.777 mJ/token de GPU
+L8-d512-h8-kv1-D200M: gen32x16 29.368  gen32x64 8.140  pre960x16 8.619  gen960x16 48.250  pre960x64 8.606  gen960x64 23.514  prefill 0.763  gen32x1 454.961 mJ/token de GPU
+wsl : Traceback (most recent call last):
+En C:\Users\Pixilate2\bakery-jobs\i6d.ps1: 10 Carácter: 9
++     & { wsl -d Debian -- bash /mnt/c/Users/Pixilate2/Desktop/Personal ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], Remot 
+   eException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "/mnt/c/Users/Pixilate2/Desktop/Personal/iroFactory/31.FLOPs-Information-Criterion/pixilate
+/i6_inferencia.py", line 215, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/Pixilate2/Desktop/Personal/iroFactory/31.FLOPs-Information-Criterion/pixilate
+/i6_inferencia.py", line 183, in main
+    conteos = {r: contar(m, ts[r][0], a.device) for r in regs}
+                  ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/Pixilate2/Desktop/Personal/iroFactory/31.FLOPs-Information-Criterion/pixilate
+/i6_inferencia.py", line 139, in contar
+    fl = count_torch_flops(f).total
+         ~~~~~~~~~~~~~~~~~^^^
+  File 
+"/mnt/c/Users/Pixilate2/Desktop/Personal/iroFactory/31.FLOPs-Information-Criterion/jic/flops.py", 
+line 34, in count_torch_flops
+    fn(*args, **kwargs)
+    ~~^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/Pixilate2/Desktop/Personal/iroFactory/31.FLOPs-Information-Criterion/pixilate
+/i6_inferencia.py", line 83, in pre
+    return m(input_ids=ids, logits_to_keep=1, use_cache=True).logits
+           ~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1885, in _call_impl
+    return inner()
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1833, in inner
+    result = forward_call(*args, **kwargs)
+  File 
+"/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/utils/deprecation.py", line 
+178, in wrapped_func
+    return func(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/utils/generic.py", 
+line 1081, in wrapper
+    output = func(self, *args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/models/llama/modeling_
+llama.py", line 459, in forward
+    outputs: BaseModelOutputWithPast = self.model(
+                                       ~~~~~~~~~~^
+        input_ids=input_ids,
+        ^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1885, in _call_impl
+    return inner()
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1833, in inner
+    result = forward_call(*args, **kwargs)
+  File 
+"/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/utils/deprecation.py", line 
+178, in wrapped_func
+    return func(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/utils/generic.py", 
+line 1227, in wrapper
+    output = func(self, *args, **kwargs)
+  File 
+"/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/utils/output_capturing.py", 
+line 362, in wrapper
+    outputs = func(self, *args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/models/llama/modeling_
+llama.py", line 394, in forward
+    hidden_states = decoder_layer(
+        hidden_states,
+    ...<5 lines>...
+        **kwargs,
+    )
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1885, in _call_impl
+    return inner()
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1833, in inner
+    result = forward_call(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/modeling_layers.py", 
+line 124, in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+  File 
+"/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/utils/deprecation.py", line 
+178, in wrapped_func
+    return func(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/models/llama/modeling_
+llama.py", line 299, in forward
+    hidden_states, _ = self.self_attn(
+                       ~~~~~~~~~~~~~~^
+        hidden_states=hidden_states,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1885, in _call_impl
+    return inner()
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/modules/module.py", line 
+1833, in inner
+    result = forward_call(*args, **kwargs)
+  File 
+"/home/pixilate2/venvs/jic/lib/python3.13/site-packages/kernels/_internals/layer/layer.py", line 
+616, in new_forward
+    return orig_forward(self, *args, **kwargs)
+  File 
+"/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/utils/deprecation.py", line 
+178, in wrapped_func
+    return func(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/models/llama/modeling_
+llama.py", line 258, in forward
+    attn_output, attn_weights = attention_interface(
+                                ~~~~~~~~~~~~~~~~~~~^
+        self,
+        ^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/transformers/models/llama/modeling_
+llama.py", line 197, in eager_attention_forward
+    attn_weights = nn.functional.softmax(attn_weights, dim=-1, 
+dtype=torch.float32).to(query.dtype)
+                   ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/nn/functional.py", line 
+2161, in softmax
+    ret = input.softmax(dim, dtype=dtype)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/_compile.py", line 54, in 
+inner
+    return disable_fn(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 
+1263, in _fn
+    return fn(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/utils/flop_counter.py", line 
+915, in __torch_dispatch__
+    r = func.decompose(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/_ops.py", line 910, in 
+decompose
+    return self._op_dk(dk, *args, **kwargs)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/_compile.py", line 54, in 
+inner
+    return disable_fn(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/_dynamo/eval_frame.py", line 
+1263, in _fn
+    return fn(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/utils/flop_counter.py", line 
+920, in __torch_dispatch__
+    out = func(*args, **kwargs)
+  File "/home/pixilate2/venvs/jic/lib/python3.13/site-packages/torch/_ops.py", line 865, in 
+__call__
+    return self._op(*args, **kwargs)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.64 GiB. GPU 0 has a total 
+capacity of 12.00 GiB of which 5.42 GiB is free. Including non-PyTorch memory, this process has 
+17179869184.00 GiB memory in use. 7.20 GiB allowed; Of the allocated memory 4.73 GiB is allocated 
+by PyTorch, and 811.67 MiB is reserved by PyTorch but unallocated. If reserved but unallocated 
+memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid 
+fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/not
+es/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)
+[bakery] fin 2026-12-12T03:41:47 codigo 1

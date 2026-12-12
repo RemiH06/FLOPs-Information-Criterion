@@ -34,6 +34,9 @@ from jic import Candidate, lower_convex_hull, mu_ranges, shadow_price  # noqa: E
 
 I6 = RAIZ / "pixilate" / "resultados" / "i6"
 LOTE_TOKENS = 128 * 256
+# La validación de la fase (c): fuera de la ley y de los modelos de energía que la predijeron.
+FASE_D = ("L4-d256-h4-kv2-D100M", "L4-d256-h4-D200M", "L6-d384-h6-kv2-D100M", "L8-d384-h6-kv2-D200M",
+          "L8-d512-h8-kv1-D200M", "L12-d768-h12-D200M")
 pd.set_option("display.width", 170)
 pd.set_option("display.max_columns", 30)
 
@@ -44,7 +47,8 @@ def corridas(carpeta: Path) -> pd.DataFrame:
     d["D"] = d["tokens_vistos"].astype(float)
     d["pasos"] = d["D"] / LOTE_TOKENS
     d["e_gpu"] = d["joules_gpu"]
-    d["e_cpu"] = d["joules_cpu"].fillna(0.0)
+    # El lector del CPU pierde un tramo si una muestra llega tarde (L12-d768: 8,788 de 9,388 s): se escala por tiempo.
+    d["e_cpu"] = (d["joules_cpu"] * d["seconds_gpu"] / d["seconds_cpu"]).fillna(0.0)
     d["e_total"] = d["e_gpu"] + d["e_cpu"]
     d["e_dinamica"] = d["dynamic_gpu"]
     d["gflop_j"] = d["flops"] / d["e_gpu"] / 1e9
@@ -224,11 +228,12 @@ def seccion_prediccion(c: pd.DataFrame, t: np.ndarray, k: np.ndarray, costo: str
 I2_COEF = (6.0e-12, 517e-12, 1.7e-3)   # bf16 J/FLOP, J/B, J/op de I2 (54 configuraciones, solo GPU)
 
 
-def inferencia(carpeta: Path) -> pd.DataFrame | None:
+def inferencia(carpeta: Path, cual: int = 0) -> pd.DataFrame | None:
+    """`cual`: 0 es la sesión de la fase (b); -1, la más reciente."""
     archivos = sorted(carpeta.glob("inferencia_*.csv"))
     if not archivos:
         return None
-    e = pd.read_csv(archivos[-1])
+    e = pd.read_csv(archivos[cual])
     e["total"] = e["joules_gpu"] + e["joules_cpu"].fillna(0)
     e["din"] = e["dynamic_gpu"] + e["dynamic_cpu"].fillna(0)
     g = e.groupby(["corrida", "capas", "d", "cabezas", "kv", "regimen"])
@@ -310,10 +315,13 @@ def main() -> None:
                    help="E_train para JIC: GPU + paquete del CPU, solo GPU o dinámica de GPU")
     p.add_argument("--presupuestos", type=float, nargs="*", default=[2e4, 5e4, 1e5, 2e5, 4e5, 7e5])
     p.add_argument("--solo-b", action="store_true", help="solo la sección 7 (fase b)")
+    p.add_argument("--con-d", action="store_true", help="suma las corridas de la fase (d); sin esto, fases (a) y (b)")
     p.add_argument("--regimen-jic", nargs="*", default=["gen32x1", "gen32x64", "gen960x64"])
     a = p.parse_args()
     costo = {"total": "e_total", "gpu": "e_gpu", "dinamica": "e_dinamica"}[a.costo]
     todas = corridas(a.i6)
+    if not a.con_d:
+        todas = todas[~todas.corrida.isin(FASE_D)].reset_index(drop=True)
     c = todas[todas.kv == todas.cabezas].reset_index(drop=True)  # la ley y la fase (a) son MHA
 
     t = inferencia(a.i6)

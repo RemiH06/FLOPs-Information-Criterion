@@ -135,9 +135,14 @@ def medir(f, min_seconds: float, device: str, cpu) -> dict:
 
 def contar(m, f, device: str) -> tuple[float, float, float, float]:
     """FLOPs (eager), bytes y operaciones (sdpa) y memoria pico en GB de una llamada."""
+    if device == "cuda":  # eager con 64 × 960 en L12-d768 pide más que el tope; contar no mide energía
+        torch.cuda.set_per_process_memory_fraction(0.95)
     m.set_attn_implementation("eager")
     fl = count_torch_flops(f).total
     m.set_attn_implementation("sdpa")
+    if device == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.set_per_process_memory_fraction(i6.TOPE_VRAM)
     by = count_torch_bytes(f)
     pico = 0.0
     if device == "cuda":
@@ -152,6 +157,20 @@ def reposo(segundos: float, cpu) -> tuple[float, float | None]:
     w = idle_power(segundos).mean_watts
     c1 = cpu() if cpu else None
     return w, ((c1.joules - c0.joules) / (c1.t - c0.t) if c0 is not None else None)
+
+
+def guardar(ruta: Path, filas: list[dict], ini: tuple, fin: tuple) -> None:
+    pg = (ini[0] + fin[0]) / 2
+    pc = (ini[1] + fin[1]) / 2 if ini[1] is not None else None
+    for f in filas:
+        f.update(p_idle_gpu_start=ini[0], p_idle_gpu_end=fin[0], p_idle_cpu_start=ini[1], p_idle_cpu_end=fin[1],
+                 dynamic_gpu=f["joules_gpu"] - pg * f["seconds"],
+                 dynamic_cpu=(f["joules_cpu"] - pc * f["seconds"]) if pc is not None and f["joules_cpu"] else None)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    with ruta.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(filas[0]))
+        w.writeheader()
+        w.writerows(filas)
 
 
 def main() -> None:
@@ -170,6 +189,8 @@ def main() -> None:
     time.sleep(30 if a.device == "cuda" else 0)  # que la GPU se asiente (I2)
     ini = reposo(a.idle_seconds, cpu)
     print(f"P_idle inicial: GPU {ini[0]:.2f} W, CPU {ini[1]} W", flush=True)
+    ruta = i6.SALIDA / f"inferencia_{datetime.now():%Y%m%d_%H%M}.csv"
+    parcial = ruta.with_name("parcial_" + ruta.name)  # una falla a medias no pierde lo ya medido
     filas = []
     for c in variantes():
         if a.solo and c.nombre not in a.solo:
@@ -191,23 +212,14 @@ def main() -> None:
         ult = {r["regimen"]: r for r in filas[-len(regs):]}
         print(f"{c.nombre}: " + "  ".join(f"{k} {1e3 * r['joules_gpu'] / r['tokens']:.3f}" for k, r in ult.items())
               + " mJ/token de GPU", flush=True)
+        guardar(parcial, filas, ini, ini)
         del m, ts
         if a.device == "cuda":
             torch.cuda.empty_cache()
     fin = reposo(a.idle_seconds, cpu)
     print(f"P_idle final: GPU {fin[0]:.2f} W, CPU {fin[1]} W")
-    pg = (ini[0] + fin[0]) / 2
-    pc = (ini[1] + fin[1]) / 2 if ini[1] is not None else None
-    for f in filas:
-        f.update(p_idle_gpu_start=ini[0], p_idle_gpu_end=fin[0], p_idle_cpu_start=ini[1], p_idle_cpu_end=fin[1],
-                 dynamic_gpu=f["joules_gpu"] - pg * f["seconds"],
-                 dynamic_cpu=(f["joules_cpu"] - pc * f["seconds"]) if pc is not None and f["joules_cpu"] else None)
-    ruta = i6.SALIDA / f"inferencia_{datetime.now():%Y%m%d_%H%M}.csv"
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    with ruta.open("w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(filas[0]))
-        w.writeheader()
-        w.writerows(filas)
+    guardar(ruta, filas, ini, fin)
+    parcial.unlink(missing_ok=True)
     print(f"Guardado: {ruta}\nDuración: {time.perf_counter() - t0:.0f} s")
 
 
